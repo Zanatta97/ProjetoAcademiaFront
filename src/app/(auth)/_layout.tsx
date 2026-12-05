@@ -9,6 +9,10 @@ export default function AuthLayout() {
         headerShown: false,
         contentStyle: { backgroundColor: colors.bg },
       }}
-    />
+    >
+      {/* A primeira tela declarada é a que abre quando a sessão termina. */}
+      <Stack.Screen name="login" />
+      <Stack.Screen name="register" />
+    </Stack>
   );
 }
