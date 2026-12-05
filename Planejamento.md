@@ -112,7 +112,7 @@ ProjetoAcademiaFront/
     │   ├── sync/              (pendingQueue.ts — envio de treinos e cardios pendentes)
     │   ├── notifications/     (agendar e cancelar o aviso do descanso)
     │   └── query/             (queryClient.ts, cachedQuery.ts)
-    ├── theme/                 (colors.ts, typography.ts, spacing.ts, index.ts)
+    ├── theme/                 (colors.ts, typography.ts, spacing.ts, fonts.ts, index.ts)
     └── utils/                 (dates.ts, format.ts, uuid.ts)
 ```
 
@@ -144,6 +144,21 @@ tela (src/app)  →  hook (features/*/queries.ts)  →  api (features/*/api.ts) 
 - Número de carga, repetição e tempo usa o componente `Mono` (JetBrains Mono, `tabular-nums`).
 - Cores semânticas (`success`, `warmup`, `failure`, `amber`, `pr`) só em feedback de treino.
 - Toque mínimo de 44×44, `accessibilityLabel` em botões só de ícone.
+
+## Design system
+
+Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do planejamento geral.
+
+| Item | Valor |
+|---|---|
+| Espaçamento | múltiplos de 4: `xxs` 2, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `xxl` 32, `xxxl` 48 |
+| Raio | `sm` 8, `md` 12 (botão, campo), `lg` 16 (card), `pill` 999 (badge) |
+| Texto (Inter) | `display` 40, `title` 28, `heading` 18, `body` 15, `bodyStrong` 15, `caption` 13, `label` 11 em caixa alta |
+| Números (JetBrains Mono, `tabular-nums`) | `display` 56, `large` 28, `body` 15, `small` 13 |
+| Pesos | Inter 400/500/600/700, JetBrains Mono 500/700. No Android o peso vem do `fontFamily`, nunca do `fontWeight` |
+| Gradiente | 135° = `start {0,0}` → `end {1,1}` no `LinearGradient` |
+| Toque | mínimo 44×44; pressionado com opacidade 0,85; desabilitado 0,45 |
+| Botão | `primary` (gradiente azul), `secondary` (fundo `card` com borda), `danger` (`failure`, só ação destrutiva de treino) |
 
 ## Estados de carregamento e erro
 

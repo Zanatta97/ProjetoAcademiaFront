@@ -23,5 +23,55 @@ assinatura e de um `versionCode` maior.
 
 ## Como rodar
 
-> A preencher quando o projeto Expo for criado (pré-requisitos, `npm install`, build de
-> desenvolvimento).
+### Pré-requisitos
+
+- Node 24 (com npm)
+- Android Studio atualizado, com Android SDK e um emulador ou aparelho com depuração USB
+- JDK 17 ou superior (o que vem com o Android Studio serve)
+- Variáveis de ambiente: `ANDROID_HOME` apontando para o Android SDK e `JAVA_HOME` para o JDK
+
+### Primeira vez
+
+```bash
+npm install
+cp .env.example .env        # no Windows: copy .env.example .env
+```
+
+Em `.env`, troque o IP de `EXPO_PUBLIC_API_URL` pelo IP do PC na rede local (o celular não enxerga
+`localhost`). A API local roda em `http://<IP do PC>:5290`.
+
+Gere e instale o development build (o app não roda no Expo Go):
+
+```bash
+npm run android
+```
+
+### Dia a dia
+
+Com o development build instalado, basta subir o Metro:
+
+```bash
+npm start
+```
+
+Rode `npm run android` de novo só quando entrar uma biblioteca com código nativo ou mudar o
+`app.config.ts`.
+
+### Scripts
+
+| Script | O que faz |
+|---|---|
+| `npm start` | Sobe o Metro para o development build |
+| `npm run android` | Gera e instala o development build (`expo run:android`) |
+| `npm run lint` | ESLint (`expo lint`) |
+| `npm run format` | Prettier em todo o projeto |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Jest |
+
+### HTTP em desenvolvimento
+
+O build de desenvolvimento libera tráfego `http` (`usesCleartextTraffic`) para falar com a API
+local. O perfil é decidido no `app.config.ts`: `APP_VARIANT` quando definido; senão, o `NODE_ENV`
+do Expo CLI (`npm run android` gera o perfil de desenvolvimento). Para o APK de produção, gere a
+pasta nativa com `APP_VARIANT=production` (`npx expo prebuild --clean`), para não herdar a
+liberação de `http`.

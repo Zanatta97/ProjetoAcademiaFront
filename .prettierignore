@@ -1,0 +1,10 @@
+node_modules/
+.expo/
+dist/
+android/
+ios/
+coverage/
+package-lock.json
+
+# Documentação é formatada à mão
+*.md
