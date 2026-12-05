@@ -1,5 +1,12 @@
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { ReactElement, ReactNode } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  type RefreshControlProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme';
@@ -16,6 +23,8 @@ export interface ScreenProps {
    */
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
+  /** Pull-to-refresh (só com `scrollable`). */
+  refreshControl?: ReactElement<RefreshControlProps>;
   testID?: string;
 }
 
@@ -26,6 +35,7 @@ export function Screen({
   padded = true,
   edges = ['top'],
   contentStyle,
+  refreshControl,
   testID,
 }: ScreenProps) {
   const innerStyle = [padded && styles.padded, contentStyle];
@@ -36,6 +46,7 @@ export function Screen({
         <ScrollView
           contentContainerStyle={[styles.scrollContent, innerStyle]}
           keyboardShouldPersistTaps="handled"
+          refreshControl={refreshControl}
         >
           {children}
         </ScrollView>

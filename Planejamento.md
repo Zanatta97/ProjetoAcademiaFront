@@ -103,8 +103,8 @@ ProjetoAcademiaFront/
     │       ├── logic/         (funções puras: volume, timer, PR, dias da semana…)
     │       └── components/    (UI da feature, sem acesso a dados)
     ├── components/
-    │   └── ui/                (Button, Card, Text, Mono, Input, Screen, Badge,
-    │                           LoadingState, ErrorState, EmptyState, ProgressBar)
+    │   └── ui/                (Button, Card, Text, Mono, Input, Screen, ScreenHeader, Banner,
+    │                           Badge, LoadingState, ErrorState, EmptyState, ProgressBar)
     ├── lib/
     │   ├── http/              (client.ts, ApiError.ts, problemDetails.ts, endpoints.ts, types.ts)
     │   ├── auth/              (tokenStorage.ts, authStore.ts, refresh single-flight)
@@ -113,7 +113,7 @@ ProjetoAcademiaFront/
     │   ├── notifications/     (agendar e cancelar o aviso do descanso)
     │   └── query/             (queryClient.ts, cachedQuery.ts)
     ├── theme/                 (colors.ts, typography.ts, spacing.ts, fonts.ts, index.ts)
-    └── utils/                 (dates.ts, format.ts, uuid.ts, formErrors.ts)
+    └── utils/                 (dates.ts, format.ts, number.ts, uuid.ts, formErrors.ts)
 ```
 
 Testes ficam ao lado do arquivo testado: `volume.ts` → `volume.test.ts`. Exceção: teste de rota fica
@@ -216,6 +216,13 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
 
 - **Não há controllers**: nenhum recurso acima está exposto ainda. O front é escrito contra as
   rotas previstas e ajusta `endpoints.ts` quando os controllers existirem.
+- `GET /api/profile` responde **404** enquanto o perfil não foi salvo (o planejamento geral previa
+  devolver os padrões). O app trata o 404 como "sem perfil" e mostra os padrões (descanso 90 s,
+  meta 0, fuso do aparelho); o primeiro `PUT` cria o perfil.
+- `GET /api/profile/bmi` responde 404 sem perfil ou sem registro de peso (o app mostra "—") e
+  **500** quando o perfil não tem altura (`InvalidOperationException` sem tratamento). O app só
+  consulta o IMC com altura informada e, sem o valor da API, calcula localmente
+  (`features/weight/logic/bmi.ts`).
 - `WeightEntryResponse` não traz `id`, mas o `DELETE` é por id: o app não consegue apagar um
   registro de peso até a resposta incluir o `id`.
 - `CardioSessionResponse` não traz `id`, `clientId` nem `durationSeconds`; o app calcula a duração
