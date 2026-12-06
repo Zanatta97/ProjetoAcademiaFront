@@ -112,6 +112,17 @@ describe('apiRequest', () => {
     expect(headersOf(fetchMock.mock.calls[0]).Authorization).toBeUndefined();
   });
 
+  it('201 (CreatedAtAction) devolve o recurso criado do corpo', async () => {
+    const created = { id: 42, userId: 'u1', entryDate: '2026-12-05', weight: 82.5 };
+    fetchMock.mockResolvedValueOnce(fakeResponse({ status: 201, body: created }));
+
+    const result = await apiRequest<typeof created>('POST', '/api/weight-entries', {
+      body: { entryDate: '2026-12-05', weight: 82.5 },
+    });
+
+    expect(result).toEqual(created);
+  });
+
   it('204 e corpo vazio viram undefined', async () => {
     fetchMock
       .mockResolvedValueOnce(fakeResponse({ status: 204 }))

@@ -34,6 +34,48 @@ describe('parseProblemDetails', () => {
   });
 });
 
+describe('formato real da API', () => {
+  it('validação do FluentValidation: chaves em PascalCase, traceId e mensagem em português', () => {
+    const body = JSON.stringify({
+      type: 'https://tools.ietf.org/html/rfc9110#section-15.5.1',
+      title: 'Dados inválidos',
+      status: 400,
+      errors: { Weight: ['O peso deve ser maior que 0 e até 500 kg.'] },
+      traceId: '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+    });
+    const error = new ApiError(400, parseProblemDetails(body, 400));
+
+    expect(error.problem.traceId).toBe('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+    expect(getFieldErrors(error)).toEqual({ weight: 'O peso deve ser maior que 0 e até 500 kg.' });
+    expect(getErrorMessage(error)).toBe('O peso deve ser maior que 0 e até 500 kg.');
+  });
+
+  it('regra de negócio (DomainException): 400 sem detail nem errors usa a mensagem genérica', () => {
+    const body = JSON.stringify({
+      type: 'https://tools.ietf.org/html/rfc9110#section-15.5.1',
+      title: 'Regra de Negócio Violada',
+      status: 400,
+      traceId: '00-abc-01',
+    });
+
+    expect(getErrorMessage(new ApiError(400, parseProblemDetails(body, 400)))).toBe(
+      'Os dados enviados são inválidos.',
+    );
+  });
+
+  it('404 e 409 da API não trazem detail: usam as mensagens do app', () => {
+    const notFound = JSON.stringify({ status: 404, title: 'Não encontrado', traceId: 'x' });
+    const conflict = JSON.stringify({ status: 409, title: 'Conflito de dados', traceId: 'x' });
+
+    expect(getErrorMessage(new ApiError(404, parseProblemDetails(notFound, 404)))).toBe(
+      'O registro não foi encontrado.',
+    );
+    expect(getErrorMessage(new ApiError(409, parseProblemDetails(conflict, 409)))).toBe(
+      'Esta ação entra em conflito com dados já salvos.',
+    );
+  });
+});
+
 describe('ApiError', () => {
   it('expõe status, problem e fieldErrors', () => {
     const error = apiError(400, { errors: { Email: ['Inválido'] } });
