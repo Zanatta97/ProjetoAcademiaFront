@@ -234,6 +234,7 @@ describe('syncPendingUploads', () => {
         { queryKey: ['dashboard'] },
         { queryKey: ['workoutSessions'] },
         { queryKey: ['cardioSessions'] },
+        { queryKey: ['exerciseProgress'] },
         { queryKey: ['pendingUploads'] },
       ]),
     );
