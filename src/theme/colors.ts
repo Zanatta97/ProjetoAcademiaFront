@@ -32,3 +32,12 @@ export const gradientDirection = {
   start: { x: 0, y: 0 },
   end: { x: 1, y: 1 },
 } as const;
+
+/**
+ * Cor do tema com transparência (`#RRGGBB` → `#RRGGBBAA`), para fundos suaves de feedback (linha
+ * concluída em `success`, descanso em `amber`). `alpha` de 0 a 1.
+ */
+export function withAlpha(color: string, alpha: number): string {
+  const value = Math.round(Math.min(1, Math.max(0, alpha)) * 255);
+  return `${color.slice(0, 7)}${value.toString(16).padStart(2, '0').toUpperCase()}`;
+}

@@ -37,11 +37,33 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Alarme exato: o aviso do fim do descanso chega na hora mesmo com a tela bloqueada. No Android
+    // 14+ o usuário precisa liberar em Configurações (o treino ativo oferece o atalho).
+    permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
   },
   plugins: [
     'expo-router',
     'expo-sqlite',
     'expo-secure-store',
+    [
+      'expo-notifications',
+      {
+        // Copiado para res/raw: é o som do canal `rest-timer` (src/lib/notifications).
+        sounds: ['./assets/sounds/rest-end.wav'],
+        // Ícone pequeno da barra de status: precisa ser monocromático. Cor = `colors.primary`.
+        icon: './assets/images/android-icon-monochrome.png',
+        color: '#0066FF',
+      },
+    ],
+    [
+      'expo-audio',
+      {
+        // O app só toca o bipe do descanso: sem microfone e sem áudio em segundo plano.
+        microphonePermission: false,
+        recordAudioAndroid: false,
+        enableBackgroundPlayback: false,
+      },
+    ],
     [
       'expo-splash-screen',
       {

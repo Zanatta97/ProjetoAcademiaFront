@@ -1,6 +1,6 @@
 # Planejamento do Frontend — Projeto Academia
 
-> Atualizado em 2026-12-05
+> Atualizado em 2026-12-05 (treino ativo, timer de descanso e fila de envio)
 
 Domínio, stack geral, regras de offline, timer, modelo de dados e design estão no
 [`Planejamento.md`](https://github.com/Zanatta97/ProjetoAcademia/blob/main/Planejamento.md) do repo
@@ -33,6 +33,10 @@ lista o contrato real, tirado dos DTOs da `Application`.
 | Pacotes | npm | |
 | Qualidade | `expo lint` (ESLint flat config) + Prettier (`eslint-config-prettier`) | |
 | Testes | Jest (`jest-expo`) + React Native Testing Library | Definido no planejamento geral |
+| Aviso do descanso | `expo-notifications` (notificação local agendada, canal `rest-timer`) | O sistema dispara no horário com o app em segundo plano, fechado ou com a tela bloqueada |
+| Som e vibração no app | `expo-audio` (bipe `assets/sounds/rest-end.wav`) + `expo-haptics` | Fim do descanso com o app aberto, sem a notificação do sistema. `expo-asset` é dependência obrigatória do `expo-audio` |
+| Tela acesa | `expo-keep-awake` só no treino ativo | O usuário olha o timer entre as séries sem desbloquear |
+| Alarme exato | Permissão `SCHEDULE_EXACT_ALARM` declarada; o treino ativo oferece "Permitir alarmes exatos" quando o sistema não libera | Sem ela, o Android 12+ pode atrasar o aviso com a tela bloqueada. Não usamos `USE_EXACT_ALARM` (restrita a apps de despertador na Play Store) |
 | Idioma | Identificadores em inglês; interface, erros e comentários em português (pt-BR) | Convenção do projeto |
 
 ## Navegação
@@ -59,9 +63,21 @@ a chave `exercises:all` (inclui arquivados; quem usa filtra).
 Fichas: o formulário (`features/workouts/components/WorkoutForm.tsx`) recebe o seletor por prop
 (`onPickExercise`); as rotas passam `openExercisePicker` (`features/workouts/exercisePicker.ts`),
 que embrulha o `selectionStore` e o `router.push`. **Iniciar** abre
-`/session/active?workoutId=<id>` (provisória até a entrega do treino ativo). A aba Treinos busca
+`/session/active?workoutId=<id>`. A aba Treinos busca
 o detalhe de cada ficha ativa: mostra o tamanho (o resumo da API não traz) e deixa a ficha gravada
 no `api_cache` (`workouts:<id>`) para o treino offline.
+
+Treino ativo (`/session/active`): se já existe sessão no SQLite, retoma ela (o `workoutId` da rota
+só vale para começar um treino novo; outro id mostra o aviso "Você já tem um treino em andamento").
+Sem sessão, lê a ficha por `useWorkoutQuery` (`cachedQuery`: funciona offline com a ficha já
+aberta uma vez) e começa. Finalizar troca a tela pelo resumo (`router.replace('/session/summary')`);
+descartar volta ao Início. O botão voltar do Android sai da tela sem encerrar o treino: o Início
+mostra "Treino em andamento — Retomar". O resumo lê `finished` do store (só em memória): sem ele
+(app reaberto), mostra "Nenhum treino finalizado agora".
+
+Início: card do treino em andamento, card de envios pendentes ("Enviar agora" e "Descartar" nos
+recusados) e o botão **Iniciar cardio** (`/cardio`). O dashboard semanal entra no topo na próxima
+entrega.
 
 Fluxo de autenticação: grupo `(auth)` com login e cadastro. O `_layout` raiz usa
 `Stack.Protected` com a flag de sessão do `authStore`.
@@ -76,7 +92,7 @@ ProjetoAcademiaFront/
 ├── .prettierrc
 ├── jest.config.js
 ├── tsconfig.json              (strict, alias @/* → src/*)
-├── assets/                    (ícone, splash, sons do timer)
+├── assets/                    (ícone, splash, sounds/rest-end.wav)
 └── src/
     ├── app/                   (rotas do Expo Router — só composição de tela)
     │   ├── _layout.tsx        (providers: fontes, SQLite, QueryClient, guarda de auth)
@@ -121,13 +137,13 @@ ProjetoAcademiaFront/
     │   └── ui/                (Button, Card, Text, Mono, Input, Screen, ScreenHeader, Banner,
     │                           Badge, Chip, IconButton, LoadingState, ErrorState, EmptyState,
     │                           ProgressBar)
-    ├── hooks/                 (hooks genéricos, sem dado da API: useDebouncedValue)
+    ├── hooks/                 (hooks genéricos, sem dado da API: useDebouncedValue, useNow)
     ├── lib/
     │   ├── http/              (client.ts, ApiError.ts, problemDetails.ts, endpoints.ts, types.ts)
     │   ├── auth/              (tokenStorage.ts, authStore.ts, refresh single-flight)
     │   ├── db/                (database.ts, DatabaseProvider.tsx, migrations.ts, cache.ts)
-    │   ├── sync/              (pendingQueue.ts — envio de treinos e cardios pendentes)
-    │   ├── notifications/     (agendar e cancelar o aviso do descanso)
+    │   ├── sync/              (pendingQueue.ts, pendingStore.ts, useSyncTriggers.ts — fila de envio)
+    │   ├── notifications/     (canal, permissão, agendar/cancelar o aviso; bipe e vibração no app)
     │   └── query/             (queryClient.ts, cachedQuery.ts)
     ├── theme/                 (colors.ts, typography.ts, spacing.ts, fonts.ts, index.ts)
     └── utils/                 (dates.ts, format.ts, number.ts, uuid.ts, formErrors.ts)
@@ -269,6 +285,12 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
   exige ao menos uma.
 - Não está documentado se `DropTargetReps` inclui a primeira etapa; o app assume que sim (ver
   "Fichas: regras espelhadas no app").
+- `SessionSetResponse` não traz o nome do exercício: o resumo usa o nome da ficha gravada no
+  início do treino (`workout_json`).
+- `POST /api/workout-sessions` com exercício inexistente responde 404 (`NotFoundException`): a
+  fila trata como recusa definitiva, igual ao 400.
+- A API não limita a carga; o banco é `decimal(6,2)`. O app recusa acima de 9.999,99 kg para não
+  receber 500.
 
 ## Banco local (SQLite)
 
@@ -278,17 +300,31 @@ Migrations em `src/lib/db/migrations.ts`, aplicadas na abertura, versionadas por
 | Tabela | Uso |
 |---|---|
 | `api_cache` | `key` (PK), `json`, `updated_at` — último resultado de cada leitura cacheada (perfil, fichas, catálogo, dashboard, histórico) |
-| `active_session` | No máximo uma linha: `client_id`, `workout_id`, `workout_json` (ficha no início), `started_at`, `rest_ends_at`, `rest_notification_id`, `current_exercise_index` |
-| `session_sets` | Séries registradas da sessão ativa: `client_id`, `exercise_id`, `planned_set_id`, `order`, `set_type`, `weight_kg`, `reps`, `completed_at` |
+| `active_session` | No máximo uma linha: `client_id`, `workout_id`, `workout_json` (ficha no início), `started_at`, `rest_ends_at`, `rest_notification_id`, `current_exercise_index`, `draft_json` (v2) |
+| `session_sets` | Séries **concluídas** da sessão ativa: `client_id`, `row_key` (v2), `exercise_id`, `planned_set_id`, `order` (sequência de conclusão), `set_type`, `weight_kg`, `reps`, `completed_at`. Único por `(client_id, row_key)` |
 | `active_cardio` | No máximo uma linha: `client_id`, `started_at` |
 | `pending_uploads` | Fila de envio: `client_id` (PK), `kind` (`workout` \| `cardio`), `payload_json`, `attempts`, `last_error`, `created_at` |
 
 Regras:
 
-- Treino e cardio gravam só no aparelho. Ao finalizar, o payload vai para `pending_uploads` e o
-  envio é tentado na hora; sucesso remove da fila, falha mantém.
-- A fila é reprocessada ao abrir o app, ao voltar do segundo plano (`AppState`) e depois de
-  qualquer requisição bem-sucedida. Reenvio é seguro: a API deduplica por `(user_id, client_id)`.
+- Migration v2: `draft_json` guarda o que foi digitado nas linhas não concluídas e o número de
+  séries extras por exercício; `row_key` (`<id do exercício na ficha>:<posição>`) liga a série à
+  linha da tela, porque o mesmo exercício pode aparecer duas vezes na ficha.
+- Treino e cardio gravam só no aparelho. Ao finalizar, o payload vai para `pending_uploads` e a
+  sessão ativa sai **na mesma transação** (`features/sessions/repository.ts`); depois o envio é
+  tentado na hora.
+- Fila (`lib/sync/pendingQueue.ts`, SQL em `pendingStore.ts`): envia em ordem de `created_at`, uma
+  rodada por vez. Sucesso remove e devolve a resposta. Sem rede: `attempts + 1` e a rodada para.
+  5xx, 408 e 429: `attempts + 1` e segue para a próxima. Outro 4xx (validação, 404): grava
+  `last_error` e a entrada não é tentada de novo até o usuário tocar em "Enviar agora" (que limpa os
+  erros) ou descartá-la. 401/403: para sem marcar (é a sessão, não o treino). Sem ninguém logado,
+  não roda.
+- Gatilhos: ao abrir o app (banco aberto e sessão lida), ao voltar do segundo plano (`AppState`),
+  ao finalizar e no "Enviar agora". Com algum envio concluído, invalida as consultas
+  `['dashboard']`, `['workoutSessions']` e `['cardioSessions']`. Reenvio é seguro: a API
+  deduplica por `(user_id, client_id)`.
+- O payload é validado no app antes de entrar na fila, com as regras dos validators da API
+  (`logic/payload.ts`): o que a API recusaria para sempre não vai para a fila.
 - Leituras usam `cachedQuery`: tenta a rede, grava em `api_cache`; sem rede, devolve o cache e
   marca o resultado como vindo do cache.
 - Logout apaga tokens e `api_cache`, mas **não** apaga `pending_uploads` nem a sessão ativa.
@@ -298,13 +334,42 @@ Regras:
 Segue o planejamento geral (guarda `restEndsAt`, não um contador). Específico do app:
 
 - `features/sessions/logic/restTimer.ts`: funções puras `remainingSeconds(restEndsAt, now)`,
-  `addSeconds`, `isFinished`. Testadas com relógio fixo.
-- `lib/notifications`: canal Android `rest-timer` com som e prioridade alta; agenda em
-  `restEndsAt`; pular/ajustar cancela e reagenda. Permissão pedida na primeira vez que o treino
-  começa.
-- Com o app aberto no fim do descanso: fundo `success`, som (`expo-audio`) e vibração
-  (`expo-haptics`).
-- Duração do treino e cronômetro de cardio calculados de `startedAt`.
+  `adjust(restEndsAt, delta, now)` (somar a um descanso terminado conta de agora; subtrair nunca vai
+  para antes de agora), `isFinished`. Testadas com relógio fixo.
+- Descanso de cada série: `restSeconds` do exercício → `defaultRestTimeSeconds` do perfil em
+  `api_cache` → 90 s (`logic/restDuration.ts`).
+- `lib/notifications`: canal Android `rest-timer` (importância alta, som `rest-end.wav` copiado
+  pelo plugin, vibração). Agenda em `restEndsAt` e grava o id em `rest_notification_id`; concluir
+  outra série, ajustar, pular, finalizar e descartar cancelam o aviso anterior. Permissão pedida ao
+  começar o primeiro treino. O Android não deixa trocar o som de um canal já criado: som novo exige
+  canal novo.
+- Com o app aberto, o handler de primeiro plano **não mostra** a notificação. Na tela do treino, a
+  própria tela toca o bipe (`expo-audio`, mistura com a música do usuário) e vibra
+  (`expo-haptics`) e mostra a faixa `success` "Descanso terminado"; em outra tela do app, quem toca
+  é o handler. O bipe só toca se o fim aconteceu há menos de 3 s (reabrir o app bem depois não
+  apita).
+- Tique de 1 s só na tela (`hooks/useNow.ts`); nada de contador gravado. Duração do treino e
+  cronômetro de cardio calculados de `startedAt`.
+
+## Treino ativo
+
+- Estado da tela em `features/sessions/store.ts` (Zustand), espelho do SQLite: toda ação grava
+  primeiro no banco e só então atualiza o estado; `hydrate()` relê ao abrir a tela e o Início.
+- Linhas (`logic/sessionRows.ts`): cada série planejada vira `quantity` linhas; o drop vira uma
+  linha **por etapa** (a API registra uma série por etapa). Rótulos: `W` aquecimento, `P`
+  preparação, `1`, `2`… trabalho, `D` drop. Série extra é de trabalho, sem `plannedSetId`, e só a
+  última extra não concluída pode ser removida.
+- Campos: a linha mostra o que foi digitado; sem isso, a série concluída; sem isso, a linha anterior
+  do mesmo exercício (pré-preenchimento). Vírgula decimal, até 2 casas, até 9.999,99 kg; carga vazia
+  conta como 0 kg (peso do corpo); repetições obrigatórias, até 999.
+- ✓ conclui (linha verde `success`) e dispara o descanso; tocar de novo desfaz. Editar uma série
+  concluída atualiza o registro, mantendo o horário de conclusão.
+- Finalizar exige ao menos uma série concluída e avisa quantas ficam de fora. O payload
+  (`logic/payload.ts`) põe as séries em ordem de conclusão, garante `finishedAt > startedAt` e
+  traz cada `completedAt` para dentro do treino (relógio do aparelho pode ter mudado).
+- Resumo: com a resposta da API, duração, volume e recordes oficiais (`isPersonalRecord`, card no
+  gradiente de recorde); pendente: "Treino salvo no aparelho. Os recordes aparecem quando ele for
+  sincronizado."; recusado: o motivo e onde ver (Início).
 
 ## Testes
 
@@ -317,6 +382,9 @@ Prioridade, conforme o planejamento geral:
 5. Componentes de formulário críticos (ficha de treino) com React Native Testing Library.
 
 Pendência herdada: a skill `frontend:criar-testes` assume Vitest; aqui é Jest (`jest-expo`).
+
+Os módulos nativos novos (`expo-notifications`, `expo-audio`, `expo-keep-awake`) são substituídos
+por dublês nos testes de tela (`jest.mock` de `@/lib/notifications` e `expo-keep-awake`).
 
 ## Scripts
 

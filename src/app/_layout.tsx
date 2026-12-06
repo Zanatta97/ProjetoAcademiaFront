@@ -10,12 +10,17 @@ import { ErrorState, Screen } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth/authStore';
 import { getDatabase } from '@/lib/db/database';
 import { DatabaseProvider } from '@/lib/db/DatabaseProvider';
+import { configureNotifications } from '@/lib/notifications';
 import { queryClient } from '@/lib/query/queryClient';
+import { useSyncTriggers } from '@/lib/sync/useSyncTriggers';
 import { colors } from '@/theme';
 import { fontSources } from '@/theme/fonts';
 
 // Segura a splash até fontes, banco local e sessão estarem prontos, para a primeira tela não piscar.
 void SplashScreen.preventAutoHideAsync();
+
+// Canal do timer de descanso e handler de primeiro plano, antes de qualquer aviso ser agendado.
+configureNotifications();
 
 const navigationTheme: Theme = {
   ...DarkTheme,
@@ -79,6 +84,9 @@ export default function RootLayout() {
   const fontsReady = fontsLoaded || fontError !== null;
   const isReady = fontsReady && databaseState.status !== 'loading' && authStatus !== 'loading';
 
+  // Fila de envio: com o banco aberto e alguém logado, ao abrir e ao voltar do segundo plano.
+  useSyncTriggers(databaseState.status === 'ready' && authStatus === 'signedIn');
+
   useEffect(() => {
     if (isReady) {
       void SplashScreen.hideAsync();
@@ -129,6 +137,8 @@ export default function RootLayout() {
               <Stack.Screen name="workouts/[id]/edit" />
               {/* Treino ativo: tela cheia, fora das abas. Sem gesto de voltar por engano. */}
               <Stack.Screen name="session/active" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="session/summary" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="cardio" options={{ gestureEnabled: false }} />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>
               <Stack.Screen name="(auth)" />
