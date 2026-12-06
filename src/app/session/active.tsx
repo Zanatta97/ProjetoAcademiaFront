@@ -1,30 +1,445 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Dumbbell } from 'lucide-react-native';
+import { useKeepAwake } from 'expo-keep-awake';
+import { BellRing, Dumbbell, Trash2 } from 'lucide-react-native';
 
-import { EmptyState, Screen, ScreenHeader } from '@/components/ui';
-import { colors } from '@/theme';
+import {
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Screen,
+  Text,
+} from '@/components/ui';
+import { RestTimerBar } from '@/features/sessions/components/RestTimerBar';
+import { SessionExerciseCard } from '@/features/sessions/components/SessionExerciseCard';
+import { SessionHeader } from '@/features/sessions/components/SessionHeader';
+import { resolveRestSeconds } from '@/features/sessions/logic/restDuration';
+import { isFinished, remainingSeconds } from '@/features/sessions/logic/restTimer';
+import { parseRowInputs, resolveRowInputs } from '@/features/sessions/logic/rowInputs';
+import {
+  buildExerciseRows,
+  orderedExercises,
+  type SessionRow,
+} from '@/features/sessions/logic/sessionRows';
+import { totalVolume } from '@/features/sessions/logic/volume';
+import { finishAndSync, useActiveSessionStore } from '@/features/sessions/store';
+import { useWorkoutQuery } from '@/features/workouts/queries';
+import { useNow } from '@/hooks/useNow';
+import { getErrorMessage } from '@/lib/http/problemDetails';
+import { isNetworkError } from '@/lib/http/ApiError';
+import {
+  canScheduleExactAlarms,
+  playRestEndFeedback,
+  requestExactAlarms,
+  setRestAlertHandledByScreen,
+} from '@/lib/notifications';
+import { colors, spacing } from '@/theme';
+
+/** Só toca o bipe se o fim do descanso acabou de acontecer (não ao reabrir o app bem depois). */
+const REST_END_SOUND_WINDOW_MS = 3000;
+
+const showAlert = (title: string, message: string) => Alert.alert(title, message);
 
 /**
- * Treino ativo (tela cheia, sem a barra de abas). Provisória: recebe `workoutId` e a próxima
- * entrega implementa o registro série a série, o timer de descanso e a gravação local.
+ * Treino ativo, em tela cheia. Recebe `workoutId`; se já existe um treino em andamento, retoma
+ * ele (a sessão fica no SQLite e sobrevive a o app ser morto). Funciona sem rede: a ficha vem do
+ * cache e tudo grava no aparelho até finalizar.
  */
 export default function ActiveSessionScreen() {
-  const { workoutId } = useLocalSearchParams<{ workoutId?: string }>();
+  useKeepAwake();
+
+  const { workoutId: workoutIdParam } = useLocalSearchParams<{ workoutId?: string }>();
+  const requestedId = Number(workoutIdParam);
+  const hasRequestedId = Number.isSafeInteger(requestedId) && requestedId > 0;
+
+  const status = useActiveSessionStore((state) => state.status);
+  const session = useActiveSessionStore((state) => state.session);
+  const sets = useActiveSessionStore((state) => state.sets);
+  const profileRestSeconds = useActiveSessionStore((state) => state.profileRestSeconds);
+
+  /** Finalizando ou descartando: a tela não pode começar outro treino enquanto sai. */
+  const [closing, setClosing] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+  const [exactAlarmsAllowed, setExactAlarmsAllowed] = useState(true);
+  const startRequested = useRef(false);
+
+  const needsWorkout = status === 'ready' && !session && !closing && hasRequestedId;
+  const workoutQuery = useWorkoutQuery(needsWorkout ? requestedId : 0);
+  const workoutToStart = workoutQuery.data?.data;
+
+  useEffect(() => {
+    void useActiveSessionStore.getState().hydrate();
+  }, []);
+
+  // Com esta tela aberta, ela cuida do aviso de fim do descanso (bipe e faixa verde).
+  useEffect(() => {
+    setRestAlertHandledByScreen(true);
+    return () => setRestAlertHandledByScreen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!needsWorkout || !workoutToStart || workoutToStart.exercises.length === 0) {
+      return;
+    }
+    if (startRequested.current) {
+      return;
+    }
+    startRequested.current = true;
+    void useActiveSessionStore.getState().start(workoutToStart);
+  }, [needsWorkout, workoutToStart]);
+
+  const hasSession = session !== null;
+  useEffect(() => {
+    if (!hasSession) {
+      return;
+    }
+    let active = true;
+    void canScheduleExactAlarms().then((allowed) => {
+      if (active) setExactAlarmsAllowed(allowed);
+    });
+    return () => {
+      active = false;
+    };
+  }, [hasSession]);
+
+  const now = useNow(1000, hasSession);
+  const restEndsAt = session?.restEndsAt ?? null;
+  const restRemaining = remainingSeconds(restEndsAt, now);
+  const restFinished = isFinished(restEndsAt, now);
+
+  // Fim do descanso com a tela aberta: bipe e vibração (a notificação não aparece com o app aberto).
+  const restEndAlerted = useRef<string | null>(null);
+  useEffect(() => {
+    if (!restFinished || !restEndsAt || restEndAlerted.current === restEndsAt) {
+      return;
+    }
+    restEndAlerted.current = restEndsAt;
+    const justEnded = Date.now() - Date.parse(restEndsAt) < REST_END_SOUND_WINDOW_MS;
+    if (justEnded && AppState.currentState === 'active') {
+      void playRestEndFeedback();
+    }
+  }, [restFinished, restEndsAt]);
+
+  const exercises = useMemo(() => (session ? orderedExercises(session.workout) : []), [session]);
+  const completedByKey = useMemo(() => new Map(sets.map((set) => [set.rowKey, set])), [sets]);
+  const completedKeys = useMemo(() => new Set(completedByKey.keys()), [completedByKey]);
+
+  const exerciseRows = useMemo(
+    () =>
+      exercises.map((exercise) => ({
+        exercise,
+        rows: buildExerciseRows(exercise, session?.draft.extraRows[String(exercise.id)] ?? 0),
+      })),
+    [exercises, session?.draft.extraRows],
+  );
+
+  const values = useMemo(() => {
+    const drafts = session?.draft.inputs ?? {};
+    const merged = new Map<string, { weight: string; reps: string }>();
+    for (const { rows } of exerciseRows) {
+      for (const [key, value] of resolveRowInputs(rows, completedByKey, drafts)) {
+        merged.set(key, value);
+      }
+    }
+    return merged;
+  }, [exerciseRows, completedByKey, session?.draft.inputs]);
+
+  // --------------------------------------------------------------------------------------------
+  // Estados sem treino na tela
+  // --------------------------------------------------------------------------------------------
+
+  if (status === 'idle' || status === 'loading') {
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <LoadingState message="Abrindo o treino" />
+      </Screen>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <ErrorState
+          title="Não foi possível abrir o treino"
+          message="Os dados do aparelho não puderam ser lidos. Tente de novo."
+          onRetry={() => void useActiveSessionStore.getState().hydrate()}
+        />
+      </Screen>
+    );
+  }
+
+  if (!session) {
+    if (closing) {
+      return (
+        <Screen edges={['top', 'bottom']}>
+          <LoadingState message="Salvando o treino" />
+        </Screen>
+      );
+    }
+
+    if (!hasRequestedId) {
+      return (
+        <Screen edges={['top', 'bottom']}>
+          <EmptyState
+            icon={<Dumbbell size={32} color={colors.textMuted} strokeWidth={1.75} />}
+            title="Nenhum treino em andamento"
+            message="Escolha uma ficha na aba Treinos para iniciar."
+            actionLabel="Ver fichas"
+            onAction={() => router.replace('/workouts')}
+          />
+        </Screen>
+      );
+    }
+
+    if (workoutQuery.isError) {
+      const offline = isNetworkError(workoutQuery.error);
+      return (
+        <Screen edges={['top', 'bottom']}>
+          <ErrorState
+            title="Não foi possível carregar a ficha"
+            message={
+              offline
+                ? 'Sem conexão e a ficha não está salva no aparelho. Abra a ficha uma vez com internet para poder treinar offline.'
+                : getErrorMessage(workoutQuery.error)
+            }
+            onRetry={() => void workoutQuery.refetch()}
+            retrying={workoutQuery.isFetching}
+          />
+        </Screen>
+      );
+    }
+
+    if (workoutToStart && workoutToStart.exercises.length === 0) {
+      return (
+        <Screen edges={['top', 'bottom']}>
+          <EmptyState
+            title="Ficha sem exercícios"
+            message="Adicione exercícios à ficha antes de iniciar o treino."
+            actionLabel="Voltar"
+            onAction={() => router.back()}
+          />
+        </Screen>
+      );
+    }
+
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <LoadingState message={workoutToStart ? 'Iniciando o treino' : 'Carregando a ficha'} />
+      </Screen>
+    );
+  }
+
+  // --------------------------------------------------------------------------------------------
+  // Treino em andamento
+  // --------------------------------------------------------------------------------------------
+
+  const store = useActiveSessionStore.getState();
+  const totalRows = exerciseRows.reduce((total, item) => total + item.rows.length, 0);
+  const completedCount = exerciseRows.reduce(
+    (total, item) => total + item.rows.filter((row) => completedKeys.has(row.key)).length,
+    0,
+  );
+  const elapsedSeconds = Math.floor((now.getTime() - Date.parse(session.startedAt)) / 1000);
+  const otherWorkoutRequested = hasRequestedId && requestedId !== session.workoutId;
+
+  const clearRowError = (key: string) =>
+    setRowErrors((current) => {
+      if (!(key in current)) return current;
+      const { [key]: _removed, ...rest } = current;
+      return rest;
+    });
+
+  const changeValue = (row: SessionRow, field: 'weight' | 'reps', text: string) => {
+    clearRowError(row.key);
+    void store.setRowDraft(row.key, { [field]: text });
+
+    // Série já concluída: corrigir a carga ou as repetições atualiza o registro.
+    if (completedKeys.has(row.key)) {
+      const current = values.get(row.key) ?? { weight: '', reps: '' };
+      const parsed = parseRowInputs({ ...current, [field]: text });
+      if (parsed.ok) {
+        void store.updateSet(row.key, parsed.weightKg, parsed.reps);
+      }
+    }
+  };
+
+  const toggleComplete = (row: SessionRow) => {
+    if (completedKeys.has(row.key)) {
+      void store.undoSet(row.key);
+      return;
+    }
+    const parsed = parseRowInputs(values.get(row.key) ?? { weight: '', reps: '' });
+    if (!parsed.ok) {
+      setRowErrors((current) => ({ ...current, [row.key]: parsed.error }));
+      return;
+    }
+    clearRowError(row.key);
+    void store.completeSet(row, parsed.weightKg, parsed.reps);
+  };
+
+  const finish = async () => {
+    setClosing(true);
+    setFinishing(true);
+    const outcome = await finishAndSync();
+    setFinishing(false);
+    if (!outcome.ok) {
+      setClosing(false);
+      showAlert('Não foi possível finalizar', outcome.errors.join('\n'));
+      return;
+    }
+    router.replace('/session/summary');
+  };
+
+  const confirmFinish = () => {
+    if (completedCount === 0) {
+      showAlert(
+        'Nenhuma série concluída',
+        'Conclua ao menos uma série para finalizar, ou descarte o treino.',
+      );
+      return;
+    }
+    const pending = totalRows - completedCount;
+    Alert.alert(
+      'Finalizar treino?',
+      pending > 0
+        ? `${pending} ${pending === 1 ? 'série não concluída fica' : 'séries não concluídas ficam'} de fora do registro.`
+        : 'Todas as séries foram concluídas.',
+      [
+        { text: 'Continuar treinando', style: 'cancel' },
+        { text: 'Finalizar', style: 'destructive', onPress: () => void finish() },
+      ],
+    );
+  };
+
+  const confirmDiscard = () => {
+    Alert.alert(
+      'Descartar treino?',
+      'As séries registradas neste treino serão apagadas e nada será enviado.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Descartar',
+          style: 'destructive',
+          onPress: () => {
+            setClosing(true);
+            void store.discard().then(() => router.replace('/'));
+          },
+        },
+      ],
+    );
+  };
+
+  const allowExactAlarms = async () => {
+    setExactAlarmsAllowed(await requestExactAlarms());
+  };
+
+  const showRestBar = restEndsAt !== null;
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <ScreenHeader title="Treino ativo" onBack={() => router.back()} />
-      <EmptyState
-        icon={<Dumbbell size={32} color={colors.textMuted} strokeWidth={1.75} />}
-        title="Treino ativo — próxima etapa"
-        message={
-          workoutId
-            ? 'O registro série a série desta ficha chega na próxima entrega.'
-            : 'Escolha uma ficha na aba Treinos para iniciar.'
-        }
-        actionLabel="Voltar"
-        onAction={() => router.back()}
+    <Screen edges={['top', 'bottom']} contentStyle={styles.screen}>
+      <SessionHeader
+        workoutName={session.workout.name}
+        elapsedSeconds={elapsedSeconds}
+        volumeKg={totalVolume(sets)}
+        completedCount={completedCount}
+        totalCount={totalRows}
+        onFinish={confirmFinish}
+        finishing={finishing}
       />
+
+      <ScrollView
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {otherWorkoutRequested && (
+          <Banner
+            message={`Você já tem um treino em andamento (${session.workout.name}). Finalize ou descarte para iniciar outro.`}
+          />
+        )}
+
+        {!exactAlarmsAllowed && (
+          <Card style={styles.permission}>
+            <View style={styles.permissionText}>
+              <BellRing size={18} color={colors.textMuted} />
+              <Text variant="caption" color="textMuted" style={styles.flex}>
+                Com a tela bloqueada, o aviso do fim do descanso pode atrasar. Permita alarmes
+                exatos para ele tocar na hora.
+              </Text>
+            </View>
+            <Button
+              label="Permitir alarmes exatos"
+              variant="secondary"
+              onPress={() => void allowExactAlarms()}
+            />
+          </Card>
+        )}
+
+        {exerciseRows.map(({ exercise, rows }, index) => (
+          <SessionExerciseCard
+            key={exercise.id}
+            exercise={exercise}
+            position={index + 1}
+            rows={rows}
+            values={values}
+            completedKeys={completedKeys}
+            errors={rowErrors}
+            restSeconds={resolveRestSeconds(exercise.restSeconds, profileRestSeconds)}
+            isCurrent={sets.length > 0 && index === session.currentExerciseIndex}
+            onChangeWeight={(row, text) => changeValue(row, 'weight', text)}
+            onChangeReps={(row, text) => changeValue(row, 'reps', text)}
+            onToggleComplete={toggleComplete}
+            onAddExtra={() => void store.addExtraRow(exercise.id)}
+            onRemoveExtra={() => void store.removeExtraRow(exercise.id)}
+          />
+        ))}
+
+        <Button
+          label="Descartar treino"
+          variant="secondary"
+          icon={<Trash2 size={18} color={colors.textMain} />}
+          onPress={confirmDiscard}
+          fullWidth
+        />
+      </ScrollView>
+
+      {showRestBar && (
+        <RestTimerBar
+          remainingSeconds={restRemaining}
+          finished={restFinished}
+          onAdjust={(delta) => void store.adjustRest(delta)}
+          onSkip={() => void store.clearRest()}
+          onDismiss={() => void store.clearRest()}
+        />
+      )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    gap: spacing.md,
+  },
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    gap: spacing.lg,
+    paddingBottom: spacing.xl,
+  },
+  permission: {
+    gap: spacing.md,
+  },
+  permissionText: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  flex: {
+    flex: 1,
+  },
+});

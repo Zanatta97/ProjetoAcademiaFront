@@ -57,6 +57,15 @@ export const migrations: readonly string[] = [
     created_at TEXT NOT NULL
   );
   `,
+  // v2 — treino ativo: o que a tela precisa para sobreviver a o app ser morto.
+  // - `draft_json`: valores digitados nas séries ainda não concluídas e as séries extras.
+  // - `row_key`: linha da tela à qual a série pertence (o mesmo exercício pode aparecer duas vezes
+  //   na ficha, então `exercise_id` não basta).
+  `
+  ALTER TABLE active_session ADD COLUMN draft_json TEXT;
+  ALTER TABLE session_sets ADD COLUMN row_key TEXT;
+  CREATE UNIQUE INDEX ux_session_sets_client_row ON session_sets (client_id, row_key);
+  `,
 ];
 
 /** Versão do esquema que este build do app espera. */

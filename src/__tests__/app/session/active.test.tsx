@@ -1,0 +1,284 @@
+/**
+ * Teste da tela do treino ativo. Fica fora de `src/app` porque o Expo Router trata todo arquivo
+ * daquela pasta como rota.
+ */
+import { Alert, type AlertButton } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import ActiveSessionScreen from '@/app/session/active';
+import * as repository from '@/features/sessions/repository';
+import { useActiveSessionStore } from '@/features/sessions/store';
+import type { ActiveSession, CompletedSet, SessionDraft } from '@/features/sessions/types';
+import type { WorkoutResponse } from '@/features/workouts/types';
+import { cancelScheduledNotification, scheduleRestEnd } from '@/lib/notifications';
+import { syncPendingUploads } from '@/lib/sync/pendingQueue';
+
+const workout: WorkoutResponse = {
+  id: 7,
+  name: 'Treino A',
+  observations: null,
+  daysOfWeek: 'Monday',
+  exercises: [
+    {
+      id: 10,
+      exerciseId: 1,
+      exerciseName: 'Supino reto',
+      order: 1,
+      restSeconds: 120,
+      plannedSets: [
+        {
+          id: 100,
+          order: 1,
+          quantity: 2,
+          setType: 'Working',
+          targetRepsMin: 8,
+          targetRepsMax: null,
+          dropTargetReps: null,
+        },
+      ],
+    },
+  ],
+};
+
+/** Banco fake: o que o repositório "gravou". */
+const mockDb: { session: ActiveSession | null; sets: CompletedSet[] } = { session: null, sets: [] };
+
+jest.mock('@/features/sessions/repository', () => ({
+  loadActiveSession: jest.fn(async () =>
+    mockDb.session ? { session: { ...mockDb.session }, sets: [...mockDb.sets] } : null,
+  ),
+  startActiveSession: jest.fn(
+    async (input: { clientId: string; workout: WorkoutResponse; startedAt: string }) => {
+      if (mockDb.session) return false;
+      mockDb.session = {
+        clientId: input.clientId,
+        workoutId: input.workout.id,
+        workout: input.workout,
+        startedAt: input.startedAt,
+        restEndsAt: null,
+        restNotificationId: null,
+        currentExerciseIndex: 0,
+        draft: { inputs: {}, extraRows: {} },
+      };
+      return true;
+    },
+  ),
+  saveCompletedSet: jest.fn(async (_clientId: string, set: CompletedSet) => {
+    mockDb.sets = [...mockDb.sets.filter((item) => item.rowKey !== set.rowKey), set];
+  }),
+  updateCompletedSet: jest.fn(async () => undefined),
+  deleteCompletedSet: jest.fn(async () => undefined),
+  saveRest: jest.fn(async (restEndsAt: string | null, notificationId: string | null) => {
+    if (mockDb.session) {
+      mockDb.session = { ...mockDb.session, restEndsAt, restNotificationId: notificationId };
+    }
+  }),
+  saveCurrentExerciseIndex: jest.fn(async () => undefined),
+  saveDraft: jest.fn(async (draft: SessionDraft) => {
+    if (mockDb.session) mockDb.session = { ...mockDb.session, draft };
+  }),
+  discardActiveSession: jest.fn(async () => undefined),
+  finishActiveSession: jest.fn(async () => {
+    mockDb.session = null;
+    mockDb.sets = [];
+  }),
+}));
+
+jest.mock('@/lib/notifications', () => ({
+  scheduleRestEnd: jest.fn(async () => 'notif-1'),
+  cancelScheduledNotification: jest.fn(async () => undefined),
+  ensureNotificationPermission: jest.fn(async () => true),
+  canScheduleExactAlarms: jest.fn(async () => true),
+  requestExactAlarms: jest.fn(async () => true),
+  playRestEndFeedback: jest.fn(async () => undefined),
+  setRestAlertHandledByScreen: jest.fn(),
+}));
+
+jest.mock('@/lib/sync/pendingQueue', () => ({ syncPendingUploads: jest.fn() }));
+jest.mock('@/lib/db/cache', () => ({ readCache: jest.fn(async () => null) }));
+jest.mock('@/utils/uuid', () => ({ generateUuid: () => '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b' }));
+jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
+
+jest.mock('@/features/workouts/queries', () => ({
+  useWorkoutQuery: () => ({
+    data: { data: workout, fromCache: true, updatedAt: '2026-12-05T10:00:00.000Z' },
+    isPending: false,
+    isError: false,
+    isFetching: false,
+    error: null,
+    refetch: jest.fn(),
+  }),
+}));
+
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({
+  router: {
+    replace: (...args: unknown[]) => mockReplace(...args),
+    back: jest.fn(),
+    push: jest.fn(),
+  },
+  useLocalSearchParams: () => ({ workoutId: '7' }),
+}));
+
+const scheduleMock = jest.mocked(scheduleRestEnd);
+const syncMock = jest.mocked(syncPendingUploads);
+
+beforeEach(() => {
+  mockDb.session = null;
+  mockDb.sets = [];
+  mockReplace.mockReset();
+  scheduleMock.mockClear();
+  jest.mocked(cancelScheduledNotification).mockClear();
+  jest.mocked(repository.saveCompletedSet).mockClear();
+  jest.mocked(repository.saveRest).mockClear();
+  jest.mocked(repository.finishActiveSession).mockClear();
+  syncMock.mockReset();
+  useActiveSessionStore.setState({
+    status: 'idle',
+    session: null,
+    sets: [],
+    profileRestSeconds: null,
+    finished: null,
+  });
+});
+
+async function renderStarted() {
+  await render(<ActiveSessionScreen />);
+  // Sem treino em andamento, a tela começa um com a ficha do cache.
+  expect(await screen.findByText('Supino reto')).toBeOnTheScreen();
+  expect(repository.startActiveSession).toHaveBeenCalled();
+}
+
+async function completeFirstSet() {
+  await fireEvent.changeText(screen.getByLabelText('Supino reto, série 1: carga em kg'), '82,5');
+  await fireEvent.changeText(screen.getByLabelText('Supino reto, série 1: repetições'), '8');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Concluir Supino reto, série 1' }));
+}
+
+describe('ActiveSessionScreen', () => {
+  it('concluir uma série grava no aparelho e agenda o aviso do descanso', async () => {
+    await renderStarted();
+    const before = Date.now();
+
+    await completeFirstSet();
+
+    expect(repository.saveCompletedSet).toHaveBeenCalledWith(
+      '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b',
+      expect.objectContaining({
+        rowKey: '10:0',
+        exerciseId: 1,
+        plannedSetId: 100,
+        setType: 'Working',
+        weightKg: 82.5,
+        reps: 8,
+        order: 1,
+      }),
+    );
+
+    // Descanso do exercício (120 s), agendado como notificação e gravado com o id dela.
+    expect(scheduleMock).toHaveBeenCalledTimes(1);
+    const endsAt = scheduleMock.mock.calls[0]![0];
+    expect(endsAt.getTime() - before).toBeGreaterThanOrEqual(119_000);
+    expect(endsAt.getTime() - before).toBeLessThanOrEqual(121_000);
+    expect(repository.saveRest).toHaveBeenLastCalledWith(endsAt.toISOString(), 'notif-1');
+
+    expect(
+      await screen.findByRole('checkbox', { name: 'Desfazer conclusão: Supino reto, série 1' }),
+    ).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Pular descanso' })).toBeOnTheScreen();
+    // A próxima linha vem pré-preenchida com a série anterior.
+    expect(screen.getByLabelText('Supino reto, série 2: carga em kg').props.value).toBe('82,5');
+  });
+
+  it('linha sem repetições não conclui e explica o motivo', async () => {
+    await renderStarted();
+
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Concluir Supino reto, série 1' }));
+
+    expect(screen.getByText('Informe as repetições.')).toBeOnTheScreen();
+    expect(repository.saveCompletedSet).not.toHaveBeenCalled();
+  });
+
+  it('pular o descanso cancela o aviso agendado', async () => {
+    await renderStarted();
+    await completeFirstSet();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pular descanso' }));
+
+    expect(cancelScheduledNotification).toHaveBeenLastCalledWith('notif-1');
+    expect(repository.saveRest).toHaveBeenLastCalledWith(null, null);
+  });
+
+  it('finalizar enfileira o treino, tenta enviar e abre o resumo', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    syncMock.mockResolvedValueOnce({
+      sent: [
+        {
+          clientId: '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b',
+          kind: 'workout',
+          response: { clientId: '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b', sets: [] },
+        },
+      ],
+      failed: [],
+      offline: false,
+      skipped: false,
+    });
+
+    await renderStarted();
+    await completeFirstSet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Finalizar treino' }));
+
+    // Confirmação avisa da série não concluída.
+    const [title, message, buttons] = alertSpy.mock.calls.at(-1)!;
+    expect(title).toBe('Finalizar treino?');
+    expect(message).toContain('1 série não concluída fica de fora');
+    const confirm = (buttons as AlertButton[]).find((button) => button.text === 'Finalizar');
+    await act(async () => {
+      confirm?.onPress?.();
+    });
+
+    expect(repository.finishActiveSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientId: '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b',
+        workoutId: 7,
+        sets: [expect.objectContaining({ exerciseId: 1, weightKg: 82.5, reps: 8 })],
+      }),
+    );
+    expect(syncMock).toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/session/summary');
+    expect(useActiveSessionStore.getState().finished?.upload.status).toBe('synced');
+    alertSpy.mockRestore();
+  });
+
+  it('não finaliza sem nenhuma série concluída', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert');
+    await renderStarted();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Finalizar treino' }));
+
+    expect(alertSpy.mock.calls.at(-1)?.[0]).toBe('Nenhuma série concluída');
+    expect(repository.finishActiveSession).not.toHaveBeenCalled();
+    alertSpy.mockRestore();
+  });
+
+  it('retoma o treino em andamento em vez de começar outro', async () => {
+    mockDb.session = {
+      clientId: 'existente',
+      workoutId: 7,
+      workout,
+      startedAt: new Date(Date.now() - 600_000).toISOString(),
+      restEndsAt: null,
+      restNotificationId: null,
+      currentExerciseIndex: 0,
+      draft: { inputs: {}, extraRows: { '10': 1 } },
+    };
+    jest.mocked(repository.startActiveSession).mockClear();
+
+    await render(<ActiveSessionScreen />);
+
+    expect(await screen.findByText('Supino reto')).toBeOnTheScreen();
+    expect(repository.startActiveSession).not.toHaveBeenCalled();
+    // A série extra gravada no rascunho continua lá.
+    expect(screen.getByText('Série extra')).toBeOnTheScreen();
+  });
+});
