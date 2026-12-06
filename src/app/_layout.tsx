@@ -120,6 +120,7 @@ export default function RootLayout() {
           >
             <Stack.Protected guard={isSignedIn}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="weight" />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>
               <Stack.Screen name="(auth)" />
