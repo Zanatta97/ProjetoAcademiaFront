@@ -38,3 +38,17 @@ export function formatDecimal(value: number, maxDecimals = 1): string {
     maximumFractionDigits: maxDecimals,
   }).format(value);
 }
+
+/**
+ * Número curto para eixo de gráfico: `850`, `1,5 mil`, `12 mil`. Até 999 fica inteiro; acima,
+ * em milhares com uma casa.
+ */
+export function formatCompactNumber(value: number): string {
+  if (!Number.isFinite(value)) {
+    return '0';
+  }
+  if (Math.abs(value) < 1000) {
+    return formatDecimal(Math.round(value), 0);
+  }
+  return `${formatDecimal(value / 1000, 1)} mil`;
+}

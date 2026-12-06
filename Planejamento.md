@@ -1,6 +1,6 @@
 # Planejamento do Frontend — Projeto Academia
 
-> Atualizado em 2026-12-05 (treino ativo, timer de descanso, fila de envio e cardio)
+> Atualizado em 2026-12-06 (dashboard semanal, progresso e gráficos)
 
 Domínio, stack geral, regras de offline, timer, modelo de dados e design estão no
 [`Planejamento.md`](https://github.com/Zanatta97/ProjetoAcademia/blob/main/Planejamento.md) do repo
@@ -22,7 +22,7 @@ lista o contrato real, tirado dos DTOs da `Application`.
 | Banco local | `expo-sqlite` direto, SQL à mão, migrations versionadas por `PRAGMA user_version` | Poucas tabelas; SQL explícito deixa a fila de sincronização legível |
 | Estilo | `StyleSheet` + tokens em `src/theme` | Sem configuração de build; tokens são os do planejamento geral |
 | Formulários | react-hook-form + zod (`@hookform/resolvers`) | A ficha tem validação aninhada (exercícios → séries → faixa de reps) |
-| Gráficos | `react-native-gifted-charts` (+ `react-native-svg`, `expo-linear-gradient`) | Barra e linha, que é o que o dashboard e o progresso pedem |
+| Gráficos | `react-native-gifted-charts` (+ `react-native-svg`, `expo-linear-gradient`, que já estavam no projeto) | Barra e linha, que é o que o dashboard e o progresso pedem. Tema escuro em `theme/charts.ts` (`chartTheme`); nos testes, o dublê `__mocks__/react-native-gifted-charts.tsx` troca o gráfico por uma `View` com os valores |
 | Fontes | `expo-font` + `@expo-google-fonts/inter` e `@expo-google-fonts/jetbrains-mono` | Inter no texto, JetBrains Mono nos números |
 | `ClientId` | `expo-crypto` (`randomUUID`) | GUID gerado no aparelho ao iniciar treino ou cardio |
 | Datas | `Intl` do Hermes + funções em `src/utils/dates.ts` | Sem biblioteca de data |
@@ -75,9 +75,15 @@ descartar volta ao Início. O botão voltar do Android sai da tela sem encerrar 
 mostra "Treino em andamento — Retomar". O resumo lê `finished` do store (só em memória): sem ele
 (app reaberto), mostra "Nenhum treino finalizado agora".
 
-Início: cards "Treino em andamento" e "Cardio em andamento" (Retomar), card de envios pendentes
-("Enviar agora" e "Descartar" nos recusados) e o botão **Iniciar cardio** (`/cardio`; some com um
-cardio em andamento). O dashboard semanal entra no topo na próxima entrega.
+Início: saudação; no topo, os cards "Treino em andamento" e "Cardio em andamento" (Retomar), o card
+de envios pendentes ("Enviar agora" e "Descartar" nos recusados) e o botão **Iniciar cardio**
+(`/cardio`; some com um cardio em andamento). Abaixo, o dashboard da semana (ver "Dashboard e
+progresso").
+
+Progresso (aba): atalhos para **Histórico de treinos** (`/progress/sessions`), **Peso e IMC**
+(`/weight`, agora com o gráfico de linha do peso) e **Cardio** (`/cardio/history`), e a lista de
+exercícios treinados no período, que abre `/progress/exercise/[id]` (parâmetros `name` e `period`
+opcionais).
 
 Cardio (`/cardio`, tela cheia): parado (Iniciar), rodando (cronômetro `h:mm:ss` calculado de
 `startedAt`, Finalizar e Descartar com confirmação) e, depois de finalizar, um resumo curto na
@@ -98,6 +104,7 @@ ProjetoAcademiaFront/
 ├── .prettierrc
 ├── jest.config.js
 ├── tsconfig.json              (strict, alias @/* → src/*)
+├── __mocks__/                 (dublês de pacotes no Jest: react-native-gifted-charts)
 ├── assets/                    (ícone, splash, sounds/rest-end.wav)
 └── src/
     ├── app/                   (rotas do Expo Router — só composição de tela)
@@ -144,7 +151,7 @@ ProjetoAcademiaFront/
     ├── components/
     │   └── ui/                (Button, Card, Text, Mono, Input, Screen, ScreenHeader, Banner,
     │                           Badge, Chip, IconButton, LoadingState, ErrorState, EmptyState,
-    │                           ProgressBar)
+    │                           ProgressBar, TrendChart)
     ├── hooks/                 (hooks genéricos, sem dado da API: useDebouncedValue, useNow)
     ├── lib/
     │   ├── http/              (client.ts, ApiError.ts, problemDetails.ts, endpoints.ts, types.ts)
@@ -153,8 +160,8 @@ ProjetoAcademiaFront/
     │   ├── sync/              (pendingQueue.ts, pendingStore.ts, useSyncTriggers.ts — fila de envio)
     │   ├── notifications/     (canal, permissão, agendar/cancelar o aviso; bipe e vibração no app)
     │   └── query/             (queryClient.ts, cachedQuery.ts)
-    ├── theme/                 (colors.ts, typography.ts, spacing.ts, fonts.ts, index.ts)
-    └── utils/                 (dates.ts, format.ts, number.ts, uuid.ts, formErrors.ts)
+    ├── theme/                 (colors.ts, typography.ts, spacing.ts, fonts.ts, charts.ts, index.ts)
+    └── utils/                 (dates.ts, format.ts, number.ts, uuid.ts, formErrors.ts, chart.ts)
 ```
 
 Testes ficam ao lado do arquivo testado: `volume.ts` → `volume.test.ts`. Exceção: teste de rota fica
@@ -248,10 +255,10 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
 | Peso | `GET` (paginado), `POST /api/weight-entries`, `DELETE /api/weight-entries/{id}` | `WeightEntryRequest { entryDate, weight }`; `WeightEntryResponse { userId, entryDate, weight }` |
 | Exercícios | `GET` (paginado, `search`, `muscleGroup`, `includeArchived`), `GET /{id}`, `POST`, `PUT /{id}`, `POST /{id}/archive`, `POST /{id}/unarchive` | `ExerciseResponse { id, name, muscleGroup, isArchived, observations?, isGlobal }`; `Create/UpdateExerciseRequest { name, muscleGroup, observations? }` |
 | Fichas | `GET /api/workouts?includeArchived`, `GET /{id}`, `POST`, `PUT /{id}`, `POST /{id}/archive`, `POST /{id}/unarchive` | `WorkoutSummaryResponse { id, name, daysOfWeek }`; `WorkoutResponse { id, name, observations?, daysOfWeek, exercises: WorkoutExerciseResponse[] }`; `WorkoutExerciseResponse { id, exerciseId, exerciseName, order, restSeconds?, plannedSets }`; `PlannedSetResponse { id, order, quantity, setType, targetRepsMin?, targetRepsMax?, dropTargetReps? }`; request: `{ name, observations?, daysOfWeek, exercises: [{ exerciseId, restSeconds?, plannedSets: [{ quantity, setType, targetRepsMin, targetRepsMax?, dropTargetReps? }] }] }` |
-| Sessões | `POST /api/workout-sessions`, `GET` (paginado), `GET /{id}` | `CreateWorkoutSessionRequest { clientId, workoutId, startedAt, finishedAt, observations?, sets: [{ exerciseId, plannedSetId?, setType, weightKg, reps, completedAt }] }`; `WorkoutSessionResponse { clientId, workoutId, startedAt, finishedAt, durationSeconds, totalVolumeKg, observations?, sets: SessionSetResponse[] }` (`isPersonalRecord` por série) |
+| Sessões | `POST /api/workout-sessions`, `GET` (paginado), `GET /{id}` | `CreateWorkoutSessionRequest { clientId, workoutId, startedAt, finishedAt, observations?, sets: [{ exerciseId, plannedSetId?, setType, weightKg, reps, completedAt }] }`; `WorkoutSessionResponse { id, clientId, workoutId, startedAt, finishedAt, durationSeconds, totalVolumeKg, observations?, sets: SessionSetResponse[] }` (`isPersonalRecord` por série) |
 | Cardio | `POST /api/cardio-sessions`, `GET` (paginado) | `CreateCardioSessionRequest { clientId, startedAt, finishedAt }`; `CardioSessionResponse { startedAt, finishedAt }` |
-| Dashboard | `GET /api/dashboard/weekly?startDate=` | `WeeklyDashboardResponse { weekStart, weekEnd, timeZone, workouts: { planned, completed }, weekTotalVolumeKg, previousWeekTotalVolumeKg, cardioProgress: { minutesCompleted, goalMinutes, sessionCount }, activeWorkoutTimeSeconds, totalActiveTimeSeconds, weeklyWorkouts: WorkoutResponse[], days: [{ date, plannedWorkoutIds, sessions: [{ id, clientId, workoutId, startedAt, durationSeconds, totalVolumeKg, personalRecordCount }], cardioMinutesCompleted }] }` |
-| Progresso | `GET /api/exercises/{id}/progress?startDate&endDate`, `GET /api/exercises/progress?startDate&endDate&includeArchivedExercises` | `GetExercisesProgressResponse { exerciseName, progress: [{ recordedDate, reps, weightKg }] }` |
+| Dashboard | `GET /api/dashboard/weekly?startDate=` (opcional; a API recua até a segunda) | `WeeklyDashboardResponse { weekStart, weekEnd, timeZone, workouts: { planned, completed }, weekTotalVolumeKg, previousWeekTotalVolumeKg, cardioProgress: { minutesCompleted, goalMinutes, sessionCount }, activeWorkoutTimeSeconds, totalActiveTimeSeconds, weeklyWorkouts: WorkoutResponse[], days: [{ date, plannedWorkoutIds, sessions: [{ id, clientId, workoutId, startedAt, durationSeconds, totalVolumeKg, personalRecordCount }], cardioMinutesCompleted }] }` |
+| Progresso | `GET /api/exercises/{id}/progress?startDate&endDate` (`ExercisesController`); `GET /api/dashboard/progress?startDate&endDate&includeArchivedExercises` (`DashboardController`, devolve a lista) | `GetExercisesProgressResponse { exerciseName, progress: [{ recordedDate, reps, weightKg }] }`: um ponto por dia (melhor série de `Working`/`Drop`: maior carga, depois mais repetições), em ordem cronológica |
 
 ### Fichas: regras espelhadas no app
 
@@ -271,8 +278,15 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
 
 ### Lacunas da API encontradas (reportadas, não corrigidas pelo front)
 
-- **Não há controllers**: nenhum recurso acima está exposto ainda. O front é escrito contra as
-  rotas previstas e ajusta `endpoints.ts` quando os controllers existirem.
+- Os controllers foram publicados. Dashboard, progresso e histórico de treinos já usam as rotas e os
+  DTOs reais; o alinhamento do resto do app com eles é uma entrega separada.
+- `GetExercisesProgressResponse` não traz o `id` do exercício: a lista da aba Progresso liga o nome
+  ao id pelo catálogo (`exercises:all`, sem acento e sem caixa). Nome repetido no catálogo (um
+  global e um do usuário) fica sem link para o detalhe.
+- `GetAllExerciseProgressRequestValidator` usa `NotEmpty()` em `IncludeArchivedExercises` (`bool`):
+  `false` é recusado com 400. O app manda sempre `true` e marca os arquivados pelo catálogo.
+- O progresso devolve só a melhor série de cada dia: não há volume do exercício por dia nem séries
+  para os PRs oficiais no período. O gráfico marca PRs aproximados (ver "Dashboard e progresso").
 - `GET /api/profile` responde **404** enquanto o perfil não foi salvo (o planejamento geral previa
   devolver os padrões). O app trata o 404 como "sem perfil" e mostra os padrões (descanso 90 s,
   meta 0, fuso do aparelho); o primeiro `PUT` cria o perfil.
@@ -288,7 +302,6 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
   **sem tolerância de relógio** (o de treino tem 5 min). Um aparelho com o relógio adiantado em
   relação ao servidor recebe 400 e o cardio fica parado na fila como recusado. Sugestão para a
   API: a mesma tolerância do treino.
-- `WorkoutSessionResponse` não traz `id`; o app identifica a sessão pelo `clientId`.
 - `WorkoutSummaryResponse` e `WorkoutResponse` não trazem `isArchived`: o app considera arquivada
   a ficha que não está na lista de ativas (`GET /api/workouts` sem `includeArchived`).
 - `WorkoutSummaryResponse` não traz o número de exercícios nem de séries: a aba Treinos busca o
@@ -333,8 +346,8 @@ Regras:
   não roda.
 - Gatilhos: ao abrir o app (banco aberto e sessão lida), ao voltar do segundo plano (`AppState`),
   ao finalizar e no "Enviar agora". Com algum envio concluído, invalida as consultas
-  `['dashboard']`, `['workoutSessions']` e `['cardioSessions']`. Reenvio é seguro: a API
-  deduplica por `(user_id, client_id)`.
+  `['dashboard']`, `['workoutSessions']`, `['cardioSessions']` e `['exerciseProgress']`. Reenvio é
+  seguro: a API deduplica por `(user_id, client_id)`.
 - O payload é validado no app antes de entrar na fila, com as regras dos validators da API
   (`logic/payload.ts`): o que a API recusaria para sempre não vai para a fila.
 - Leituras usam `cachedQuery`: tenta a rede, grava em `api_cache`; sem rede, devolve o cache e
@@ -394,6 +407,50 @@ Segue o planejamento geral (guarda `restEndsAt`, não um contador). Específico 
 - O fim nunca fica antes do início (relógio ajustado durante o cardio). Sem tolerância de relógio na
   API, o app recusa localmente início ou fim no futuro.
 - A tela de cardio não mantém a tela acesa (cardio é longo; o cronômetro se recalcula ao voltar).
+
+## Dashboard e progresso
+
+- `features/dashboard`: `types.ts` (`WeeklyDashboardResponse`), `api.ts`, `queries.ts`
+  (`useWeeklyDashboardQuery(weekStart)`, chave `['dashboard', 'weekly', <segunda> | 'current']`,
+  `api_cache` `dashboard:weekly:<segunda>|current`), `logic/` e `components/` (`WeekNavigator`,
+  `WeekSummaryCard`, `WeekDaysStrip`, `DailyVolumeChart`).
+- Semana: `null` pede a semana atual e a API decide qual é pelo fuso do perfil. ‹ recua 7 dias a
+  partir da segunda mostrada; › avança e, ao chegar na semana atual, volta a `null` (não passa dela).
+  A consulta da semana atual fica sempre montada para o app saber o limite.
+- `logic/week.ts`: datas `YYYY-MM-DD` com conta em UTC (horário de verão não muda o dia), "hoje" no
+  fuso da resposta (`todayInTimeZone`, com o dia do aparelho como reserva), período (`1–7 dez`,
+  `30 nov – 6 dez`), legenda (`Esta semana`, `Semana passada`, `Há 3 semanas`) e a saudação.
+- `logic/summary.ts`: variação % do volume (semana anterior 0: sem porcentagem, "Sem volume na
+  semana anterior"), treinos feitos × planejados e cardio × meta (meta 0 é "sem meta"; passar da
+  meta enche a barra e a porcentagem continua).
+- `logic/days.ts`: estado de cada dia (`done` com treino, mesmo fora do planejado; `planned`;
+  `rest`), hoje, futuro, volume do dia (soma de `totalVolumeKg`) e as fichas de hoje
+  (`plannedWorkoutIds` do dia × `weeklyWorkouts`).
+- Cores: feito em `success` (feedback de treino), planejado com borda `primary`, planejado que já
+  passou com a borda apagada, descanso neutro, hoje com fundo azul suave. Barras em `primary`; a de
+  hoje cheia, as outras com transparência.
+- "Treino de hoje" só aparece na semana atual e reusa o `WorkoutCard` da aba Treinos (Iniciar abre
+  o treino ativo).
+- `features/progress`: `api.ts` (progresso de um exercício e de todos), `queries.ts`
+  (`useExercisesProgressQuery(period)`, `useExerciseProgressQuery(id, period)`, chave
+  `['exerciseProgress', …]`; `useWorkoutSessionsQuery`, chave `['workoutSessions', 'list']`, cada
+  página em `workout-sessions:page:<n>`). O `api_cache` do progresso é por período
+  (`exercise-progress:<id>:<período>`), não por data, para não criar uma linha por dia.
+- Períodos (`logic/periods.ts`): 4 semanas (28 dias contando hoje), 3 meses, 6 meses e 1 ano,
+  terminando hoje no calendário do aparelho. Padrão: 3 meses.
+- PR no gráfico (`logic/personalRecords.ts`): mesma regra da API (maior carga que a melhor
+  anterior; com a mesma carga, mais repetições; a primeira vez não conta), aplicada aos pontos do
+  período. **É aproximação visual**: o primeiro ponto do período nunca é marcado e só se vê a melhor
+  série do dia. O recorde oficial é o `isPersonalRecord` de cada série, mostrado no histórico de
+  treinos.
+- Histórico de treinos: nome da ficha pela lista com arquivadas (`workouts:list:all`) e nome do
+  exercício pelo catálogo (`exercises:all`); as séries expandidas são agrupadas por exercício na
+  ordem em que apareceram no treino, com os PRs em `amber`.
+- Gráfico de peso: os registros já carregados no histórico, um por dia, em ordem cronológica; com
+  menos de dois dias, o card explica em vez de desenhar.
+- Gráficos medem a largura com `onLayout` e só desenham depois disso. A linha começa o eixo Y um
+  pouco abaixo do menor valor (`utils/chart.ts`) e mostra no máximo ~6 rótulos no eixo X; com muitos
+  pontos, rola e abre no mais recente.
 
 ## Testes
 
