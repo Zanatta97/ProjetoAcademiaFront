@@ -59,4 +59,20 @@ describe('migrateDatabase', () => {
       expect(v1).toContain(`CREATE TABLE ${table} (`);
     }
   });
+
+  it('a v2 acrescenta o rascunho do treino ativo e a linha da série', () => {
+    const v2 = migrations[1] ?? '';
+
+    expect(v2).toContain('ALTER TABLE active_session ADD COLUMN draft_json TEXT');
+    expect(v2).toContain('ALTER TABLE session_sets ADD COLUMN row_key TEXT');
+  });
+
+  it('banco na v1 recebe só a v2', async () => {
+    const { db, state } = fakeDatabase(1);
+
+    await migrateDatabase(db);
+
+    expect(state.version).toBe(LATEST_VERSION);
+    expect(state.executed).toEqual(migrations.slice(1));
+  });
 });
