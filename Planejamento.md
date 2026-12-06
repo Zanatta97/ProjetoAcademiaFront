@@ -106,17 +106,19 @@ ProjetoAcademiaFront/
     │   └── ui/                (Button, Card, Text, Mono, Input, Screen, Badge,
     │                           LoadingState, ErrorState, EmptyState, ProgressBar)
     ├── lib/
-    │   ├── http/              (client.ts, ApiError.ts, problemDetails.ts, endpoints.ts)
+    │   ├── http/              (client.ts, ApiError.ts, problemDetails.ts, endpoints.ts, types.ts)
     │   ├── auth/              (tokenStorage.ts, authStore.ts, refresh single-flight)
-    │   ├── db/                (database.ts, migrations.ts, cache.ts)
+    │   ├── db/                (database.ts, DatabaseProvider.tsx, migrations.ts, cache.ts)
     │   ├── sync/              (pendingQueue.ts — envio de treinos e cardios pendentes)
     │   ├── notifications/     (agendar e cancelar o aviso do descanso)
     │   └── query/             (queryClient.ts, cachedQuery.ts)
     ├── theme/                 (colors.ts, typography.ts, spacing.ts, fonts.ts, index.ts)
-    └── utils/                 (dates.ts, format.ts, uuid.ts)
+    └── utils/                 (dates.ts, format.ts, uuid.ts, formErrors.ts)
 ```
 
-Testes ficam ao lado do arquivo testado: `volume.ts` → `volume.test.ts`.
+Testes ficam ao lado do arquivo testado: `volume.ts` → `volume.test.ts`. Exceção: teste de rota fica
+em `src/__tests__/app/` espelhando o caminho, porque o Expo Router trata todo arquivo de `src/app`
+como rota.
 
 ## Separação de responsabilidades
 
