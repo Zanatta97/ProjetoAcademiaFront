@@ -1,9 +1,13 @@
+export { Badge } from './Badge';
+export type { BadgeProps, BadgeTone } from './Badge';
 export { Banner } from './Banner';
 export type { BannerProps, BannerTone } from './Banner';
 export { Button } from './Button';
 export type { ButtonProps, ButtonVariant } from './Button';
 export { Card } from './Card';
 export type { CardProps } from './Card';
+export { Chip } from './Chip';
+export type { ChipProps } from './Chip';
 export { EmptyState } from './EmptyState';
 export type { EmptyStateProps } from './EmptyState';
 export { ErrorState } from './ErrorState';
