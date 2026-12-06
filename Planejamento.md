@@ -1,6 +1,6 @@
 # Planejamento do Frontend — Projeto Academia
 
-> Atualizado em 2026-12-05 (treino ativo, timer de descanso e fila de envio)
+> Atualizado em 2026-12-05 (treino ativo, timer de descanso, fila de envio e cardio)
 
 Domínio, stack geral, regras de offline, timer, modelo de dados e design estão no
 [`Planejamento.md`](https://github.com/Zanatta97/ProjetoAcademia/blob/main/Planejamento.md) do repo
@@ -75,9 +75,15 @@ descartar volta ao Início. O botão voltar do Android sai da tela sem encerrar 
 mostra "Treino em andamento — Retomar". O resumo lê `finished` do store (só em memória): sem ele
 (app reaberto), mostra "Nenhum treino finalizado agora".
 
-Início: card do treino em andamento, card de envios pendentes ("Enviar agora" e "Descartar" nos
-recusados) e o botão **Iniciar cardio** (`/cardio`). O dashboard semanal entra no topo na próxima
-entrega.
+Início: cards "Treino em andamento" e "Cardio em andamento" (Retomar), card de envios pendentes
+("Enviar agora" e "Descartar" nos recusados) e o botão **Iniciar cardio** (`/cardio`; some com um
+cardio em andamento). O dashboard semanal entra no topo na próxima entrega.
+
+Cardio (`/cardio`, tela cheia): parado (Iniciar), rodando (cronômetro `h:mm:ss` calculado de
+`startedAt`, Finalizar e Descartar com confirmação) e, depois de finalizar, um resumo curto na
+própria tela (duração e "Sincronizado" / "Pendente" / recusa) com "Voltar ao início". O resumo vale
+só para aquela visita. O histórico (`/cardio/history`, paginado com "Carregar mais" e cada página no
+`api_cache`) abre pelo botão **Histórico** do cabeçalho; cardios ainda na fila não aparecem nele.
 
 Fluxo de autenticação: grupo `(auth)` com login e cadastro. O `_layout` raiz usa
 `Stack.Protected` com a flag de sessão do `authStore`.
@@ -118,7 +124,9 @@ ProjetoAcademiaFront/
     │   ├── session/
     │   │   ├── active.tsx     (treino ativo)
     │   │   └── summary.tsx
-    │   ├── cardio.tsx
+    │   ├── cardio/
+    │   │   ├── index.tsx      (cronômetro de cardio)
+    │   │   └── history.tsx
     │   ├── weight.tsx
     │   └── progress/
     │       ├── sessions.tsx
@@ -276,6 +284,10 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
   registro de peso até a resposta incluir o `id`.
 - `CardioSessionResponse` não traz `id`, `clientId` nem `durationSeconds`; o app calcula a duração
   a partir das datas.
+- `CreateCardioSessionRequestValidator` compara `StartedAt` e `FinishedAt` com `DateTimeOffset.Now`
+  **sem tolerância de relógio** (o de treino tem 5 min). Um aparelho com o relógio adiantado em
+  relação ao servidor recebe 400 e o cardio fica parado na fila como recusado. Sugestão para a
+  API: a mesma tolerância do treino.
 - `WorkoutSessionResponse` não traz `id`; o app identifica a sessão pelo `clientId`.
 - `WorkoutSummaryResponse` e `WorkoutResponse` não trazem `isArchived`: o app considera arquivada
   a ficha que não está na lista de ativas (`GET /api/workouts` sem `includeArchived`).
@@ -370,6 +382,18 @@ Segue o planejamento geral (guarda `restEndsAt`, não um contador). Específico 
 - Resumo: com a resposta da API, duração, volume e recordes oficiais (`isPersonalRecord`, card no
   gradiente de recorde); pendente: "Treino salvo no aparelho. Os recordes aparecem quando ele for
   sincronizado."; recusado: o motivo e onde ver (Início).
+
+## Cardio
+
+- `features/cardio`: `types.ts`, `api.ts` (`POST` e `GET` paginado), `queries.ts`
+  (`useCardioSessionsQuery`, chave `['cardioSessions']`, invalidada pela fila), `repository.ts`
+  (`active_cardio`; finalizar enfileira e apaga na mesma transação), `store.ts` (Zustand +
+  `finishCardioAndSync`) e `logic/` (`elapsed.ts`: tempo decorrido de `startedAt`, `h:mm:ss`;
+  `payload.ts`: monta e valida com as regras da API).
+- A fila envia `kind = 'cardio'` por `createCardioSession`, com as mesmas regras do treino.
+- O fim nunca fica antes do início (relógio ajustado durante o cardio). Sem tolerância de relógio na
+  API, o app recusa localmente início ou fim no futuro.
+- A tela de cardio não mantém a tela acesa (cardio é longo; o cronômetro se recalcula ao voltar).
 
 ## Testes
 
