@@ -49,6 +49,13 @@ Abas (`(tabs)`), navegação ativa só em azul (`primary`):
 Fora das abas, em tela cheia (sem barra inferior): **treino ativo**, **resumo do treino**
 (volume, duração, PRs) e **cardio**. O cardio é um botão no Início, não uma aba.
 
+Catálogo como seletor: o Expo Router não devolve valor ao voltar de uma tela. Quem precisa de um
+exercício registra o callback em `features/exercises/selectionStore.ts`
+(`useExerciseSelectionStore.getState().begin(onSelect)`) e abre `/exercises?select=1`; tocar num
+item chama o callback e volta. Sair sem escolher cancela a seleção. O catálogo completo para uso
+offline vem de `fetchAllExercises()` (`features/exercises/catalog.ts`), gravado em `api_cache` com
+a chave `exercises:all` (inclui arquivados; quem usa filtra).
+
 Fluxo de autenticação: grupo `(auth)` com login e cadastro. O `_layout` raiz usa
 `Stack.Protected` com a flag de sessão do `authStore`.
 
@@ -104,7 +111,8 @@ ProjetoAcademiaFront/
     │       └── components/    (UI da feature, sem acesso a dados)
     ├── components/
     │   └── ui/                (Button, Card, Text, Mono, Input, Screen, ScreenHeader, Banner,
-    │                           Badge, LoadingState, ErrorState, EmptyState, ProgressBar)
+    │                           Badge, Chip, LoadingState, ErrorState, EmptyState, ProgressBar)
+    ├── hooks/                 (hooks genéricos, sem dado da API: useDebouncedValue)
     ├── lib/
     │   ├── http/              (client.ts, ApiError.ts, problemDetails.ts, endpoints.ts, types.ts)
     │   ├── auth/              (tokenStorage.ts, authStore.ts, refresh single-flight)
