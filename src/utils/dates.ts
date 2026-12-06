@@ -40,6 +40,51 @@ export function parseDateOnly(value: string): Date {
   return date;
 }
 
+const BRAZILIAN_DATE_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+
+/**
+ * Data digitada como `DD/MM/AAAA` para `YYYY-MM-DD` (o `DateOnly` da API). Dia e mês aceitam um
+ * dígito (`5/1/2027`). Texto fora do formato ou data inexistente (31/02) devolve `null`.
+ */
+export function parseBrazilianDate(text: string): string | null {
+  const match = BRAZILIAN_DATE_PATTERN.exec(text.trim());
+  if (!match) {
+    return null;
+  }
+  const value = `${match[3]}-${pad(Number(match[2]))}-${pad(Number(match[1]))}`;
+  try {
+    parseDateOnly(value);
+  } catch {
+    return null;
+  }
+  return value;
+}
+
+/** Fuso padrão quando o aparelho não informa o próprio. */
+export const FALLBACK_TIME_ZONE = 'America/Sao_Paulo';
+
+/** Fuso IANA do aparelho (ex.: `America/Sao_Paulo`). */
+export function getDeviceTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || FALLBACK_TIME_ZONE;
+  } catch {
+    return FALLBACK_TIME_ZONE;
+  }
+}
+
+/** `true` quando o `Intl` reconhece o identificador IANA (ex.: `America/Sao_Paulo`). */
+export function isValidTimeZone(timeZone: string): boolean {
+  if (!timeZone.trim()) {
+    return false;
+  }
+  try {
+    new Intl.DateTimeFormat(LOCALE, { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Aceita `Date`, ISO 8601 ou `YYYY-MM-DD` (este como dia local, sem deslocar pelo fuso). */
 function toDate(value: Date | string): Date {
   if (value instanceof Date) {

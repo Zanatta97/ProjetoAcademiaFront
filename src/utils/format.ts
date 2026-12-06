@@ -30,3 +30,11 @@ export function formatDuration(totalSeconds: number): string {
 
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${pad(minutes)}:${pad(rest)}`;
 }
+
+/** Número com vírgula decimal e até `maxDecimals` casas: `24.21` → `24,2` (padrão: 1 casa). */
+export function formatDecimal(value: number, maxDecimals = 1): string {
+  return new Intl.NumberFormat(LOCALE, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxDecimals,
+  }).format(value);
+}

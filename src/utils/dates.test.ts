@@ -5,6 +5,9 @@ import {
   formatShortDate,
   formatTime,
   formatWeekday,
+  getDeviceTimeZone,
+  isValidTimeZone,
+  parseBrazilianDate,
   parseDateOnly,
   toDateOnly,
   toIsoString,
@@ -62,5 +65,28 @@ describe('formatação pt-BR', () => {
 
   it('aceita ISO 8601 da API', () => {
     expect(formatDate(saturdayEvening.toISOString())).toBe('05/12/2026');
+  });
+});
+
+describe('parseBrazilianDate', () => {
+  it('DD/MM/AAAA vira YYYY-MM-DD', () => {
+    expect(parseBrazilianDate('05/12/2026')).toBe('2026-12-05');
+    expect(parseBrazilianDate(' 5/1/2027 ')).toBe('2027-01-05');
+  });
+
+  it.each(['31/02/2026', '2026-12-05', '05/12/26', ''])('recusa "%s"', (text) => {
+    expect(parseBrazilianDate(text)).toBeNull();
+  });
+});
+
+describe('fuso horário', () => {
+  it('reconhece identificador IANA', () => {
+    expect(isValidTimeZone('America/Sao_Paulo')).toBe(true);
+    expect(isValidTimeZone('Brasil/Gaucho')).toBe(false);
+    expect(isValidTimeZone('')).toBe(false);
+  });
+
+  it('o fuso do aparelho é um identificador válido', () => {
+    expect(isValidTimeZone(getDeviceTimeZone())).toBe(true);
   });
 });

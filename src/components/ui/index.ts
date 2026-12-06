@@ -16,5 +16,7 @@ export { Mono } from './Mono';
 export type { MonoProps } from './Mono';
 export { Screen } from './Screen';
 export type { ScreenProps } from './Screen';
+export { ScreenHeader } from './ScreenHeader';
+export type { ScreenHeaderProps } from './ScreenHeader';
 export { Text } from './Text';
 export type { TextProps } from './Text';
