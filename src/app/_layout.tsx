@@ -140,6 +140,8 @@ export default function RootLayout() {
               <Stack.Screen name="session/summary" options={{ gestureEnabled: false }} />
               <Stack.Screen name="cardio/index" options={{ gestureEnabled: false }} />
               <Stack.Screen name="cardio/history" />
+              <Stack.Screen name="progress/sessions" />
+              <Stack.Screen name="progress/exercise/[id]" />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>
               <Stack.Screen name="(auth)" />

@@ -37,8 +37,10 @@ export interface SessionSetResponse {
   isPersonalRecord: boolean;
 }
 
-/** Resposta do `POST` (e do reenvio do mesmo `clientId`). Não traz `id`: o app usa o `clientId`. */
+/** Resposta do `POST` (e do reenvio do mesmo `clientId`), do `GET /{id}` e item do `GET` paginado. */
 export interface WorkoutSessionResponse {
+  /** `long` na API. */
+  id: number;
   clientId: string;
   workoutId: number;
   startedAt: string;

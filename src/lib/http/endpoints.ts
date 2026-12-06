@@ -35,8 +35,6 @@ export const endpoints = {
     unarchive: (exerciseId: string) => `/api/exercises/${id(exerciseId)}/unarchive`,
     /** `GET` com `startDate` e `endDate`. */
     progress: (exerciseId: string) => `/api/exercises/${id(exerciseId)}/progress`,
-    /** `GET` com `startDate`, `endDate` e `includeArchivedExercises`. */
-    progressAll: '/api/exercises/progress',
   },
   workouts: {
     /** `GET` (`includeArchived`, sem paginação) e `POST`. */
@@ -56,7 +54,12 @@ export const endpoints = {
     root: '/api/cardio-sessions',
   },
   dashboard: {
-    /** `GET` com `startDate`. */
+    /** `GET` com `startDate` opcional (sem ela, a semana atual no fuso do perfil). */
     weekly: '/api/dashboard/weekly',
+    /**
+     * `GET` com `startDate`, `endDate` e `includeArchivedExercises`: evolução de todos os
+     * exercícios. Fica no `DashboardController`, não em `/api/exercises`.
+     */
+    progress: '/api/dashboard/progress',
   },
 } as const;
