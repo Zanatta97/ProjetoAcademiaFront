@@ -1,6 +1,6 @@
 # Planejamento do Frontend — Projeto Academia
 
-> Atualizado em 2026-12-06 (dashboard semanal, progresso e gráficos)
+> Atualizado em 2026-12-06 (alinhamento com os controllers publicados e exclusão de registro de peso)
 
 Domínio, stack geral, regras de offline, timer, modelo de dados e design estão no
 [`Planejamento.md`](https://github.com/Zanatta97/ProjetoAcademia/blob/main/Planejamento.md) do repo
@@ -26,7 +26,7 @@ lista o contrato real, tirado dos DTOs da `Application`.
 | Fontes | `expo-font` + `@expo-google-fonts/inter` e `@expo-google-fonts/jetbrains-mono` | Inter no texto, JetBrains Mono nos números |
 | `ClientId` | `expo-crypto` (`randomUUID`) | GUID gerado no aparelho ao iniciar treino ou cardio |
 | Datas | `Intl` do Hermes + funções em `src/utils/dates.ts` | Sem biblioteca de data |
-| Tipos da API | Escritos à mão em `features/<feature>/types.ts`, espelhando os DTOs | A API ainda não expõe endpoints, então não há OpenAPI para gerar. Quando houver, `frontend:integrar-api` substitui |
+| Tipos da API | Escritos à mão em `features/<feature>/types.ts`, espelhando os DTOs | Conferidos com os controllers e DTOs publicados. O OpenAPI só é exposto em desenvolvimento (`MapOpenApi`); `frontend:integrar-api` pode gerar a partir dele no lugar dos tipos à mão |
 | URL da API | `EXPO_PUBLIC_API_URL` em `.env` (fora do git; `.env.example` versionado) | Em dev, `http://<IP do PC>:5290`; em produção, o App Service |
 | HTTP em dev | `usesCleartextTraffic` só no perfil de desenvolvimento (`expo-build-properties`) | A API local roda em http na rede; o APK de produção fica só com https |
 | Build | Android Studio local (`npx expo run:android`); EAS opcional | O ambiente Android está sendo atualizado no PC |
@@ -81,9 +81,14 @@ de envios pendentes ("Enviar agora" e "Descartar" nos recusados) e o botão **In
 progresso").
 
 Progresso (aba): atalhos para **Histórico de treinos** (`/progress/sessions`), **Peso e IMC**
-(`/weight`, agora com o gráfico de linha do peso) e **Cardio** (`/cardio/history`), e a lista de
+(`/weight`, com o gráfico de linha do peso e a exclusão de registro) e **Cardio** (`/cardio/history`), e a lista de
 exercícios treinados no período, que abre `/progress/exercise/[id]` (parâmetros `name` e `period`
 opcionais).
+
+Peso (`/weight`): formulário de novo registro, gráfico e histórico paginado. Cada registro tem a
+lixeira ("Apagar o registro de dd/mm/aaaa"), com confirmação (`Alert`); a exclusão
+(`useDeleteWeightEntryMutation`) trata 404 como já apagado e recarrega o histórico e o perfil com o
+IMC (o peso mais recente pode mudar). Erro ao apagar aparece numa faixa acima dos registros.
 
 Cardio (`/cardio`, tela cheia): parado (Iniciar), rodando (cronômetro `h:mm:ss` calculado de
 `startedAt`, Finalizar e Descartar com confirmação) e, depois de finalizar, um resumo curto na
@@ -180,8 +185,8 @@ tela (src/app)  →  hook (features/*/queries.ts)  →  api (features/*/api.ts) 
 - **Componentes (`components/ui`, `features/*/components`)** são UI pura: recebem props tipadas,
   emitem callbacks. Sem hook de dados dentro.
 - **`features/*/api.ts`** é o único lugar que conhece rota e formato da API daquela feature.
-- **`lib/http/endpoints.ts`** concentra os caminhos. Como os controllers ainda não existem, as rotas
-  seguem o planejamento geral e ajustam-se ali, num lugar só.
+- **`lib/http/endpoints.ts`** concentra os caminhos, espelhando os controllers publicados (com o
+  verbo e o status de cada rota no comentário).
 - **Lógica de domínio do app** (volume, timer, PR local, dias da semana) é função pura em
   `features/*/logic`, testada sem React.
 
@@ -226,9 +231,26 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
 
 ### Formato
 
-- JSON em camelCase (padrão do ASP.NET). Enums como texto.
-- Sucesso: DTO direto. Erro: `ProblemDetails` (`type`, `title`, `status`, `detail`, `traceId`,
-  e `errors: Record<string, string[]>` na validação).
+- JSON em camelCase (padrão do ASP.NET). Enums como texto (`JsonStringEnumConverter`). Ids `long`
+  viram `number`.
+- Sucesso: DTO direto. Criação (`POST` de peso, exercício, ficha, sessão e cardio) responde **201**
+  com o recurso no corpo (`CreatedAtAction`); o `client.ts` lê o corpo de qualquer 2xx e devolve
+  `undefined` no 204 ou corpo vazio. Exclusão responde **204**.
+- Erro: `ProblemDetails` montado pelo `GlobalExceptionHandler`, sempre com `type`, `title`, `status`
+  e `traceId` (`AddProblemDetails` + `CustomizeProblemDetails`):
+
+  | Exceção | Status | Corpo |
+  |---|---|---|
+  | `ValidationException` (FluentValidation) | 400 | `title: "Dados inválidos"`, `errors` com a chave no **PascalCase** da propriedade (`Weight`, `Exercises[0].PlannedSets[1].TargetRepsMax`) e mensagens em português |
+  | `DomainException` | 400 | `title: "Regra de Negócio Violada"`, **sem `detail`** |
+  | `NotFoundException` | 404 | `title: "Não encontrado"`, sem `detail` |
+  | `ConflictException` | 409 | `title: "Conflito de dados"`, sem `detail` |
+  | `UnauthorizedAccessException` | 401 | `title: "Não autorizado"` |
+  | Rate limit do `/api/auth` | 429 | `title: "Muitas tentativas."`, cabeçalho `Retry-After` |
+  | Outras | 500 | `title: "Erro inesperado"` |
+
+  `problemDetails.ts` converte as chaves de `errors` para camelCase (`toFieldName`) e, sem `detail`,
+  usa a mensagem do app para o status.
 - Lista paginada: `PagedResponse<T>` = `items`, `page`, `pageSize`, `totalCount`, `totalPages`,
   `hasPreviousPage`, `hasNextPage`. Query `page` e `pageSize` (máx. 100).
 - `DateTimeOffset` → string ISO 8601. `DateOnly` → `"YYYY-MM-DD"`. `decimal` → `number`.
@@ -247,16 +269,16 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
 | Refresh | `POST /api/auth/refresh` | `{ refreshToken }` → mesmo formato do login |
 | Quem sou | `GET /api/auth/manage/info` | `{ email, isEmailConfirmed }` |
 
-### Recursos (rotas do planejamento geral; DTOs do código)
+### Recursos (rotas dos controllers; todas exigem o bearer token)
 
-| Recurso | Rotas previstas | DTOs |
+| Recurso | Rotas | DTOs |
 |---|---|---|
-| Perfil | `GET`/`PUT /api/profile`, `GET /api/profile/bmi` | `UserProfileResponse { userId, heightCm?, weeklyCardioGoalMinutes, defaultRestTimeSeconds, timeZone }`; `UpsertUserProfileRequest` igual sem `userId`; `UserProfileBMIResponse { lastWeightDate, lastWeightKg, bmi }` |
-| Peso | `GET` (paginado), `POST /api/weight-entries`, `DELETE /api/weight-entries/{id}` | `WeightEntryRequest { entryDate, weight }`; `WeightEntryResponse { userId, entryDate, weight }` |
-| Exercícios | `GET` (paginado, `search`, `muscleGroup`, `includeArchived`), `GET /{id}`, `POST`, `PUT /{id}`, `POST /{id}/archive`, `POST /{id}/unarchive` | `ExerciseResponse { id, name, muscleGroup, isArchived, observations?, isGlobal }`; `Create/UpdateExerciseRequest { name, muscleGroup, observations? }` |
-| Fichas | `GET /api/workouts?includeArchived`, `GET /{id}`, `POST`, `PUT /{id}`, `POST /{id}/archive`, `POST /{id}/unarchive` | `WorkoutSummaryResponse { id, name, daysOfWeek }`; `WorkoutResponse { id, name, observations?, daysOfWeek, exercises: WorkoutExerciseResponse[] }`; `WorkoutExerciseResponse { id, exerciseId, exerciseName, order, restSeconds?, plannedSets }`; `PlannedSetResponse { id, order, quantity, setType, targetRepsMin?, targetRepsMax?, dropTargetReps? }`; request: `{ name, observations?, daysOfWeek, exercises: [{ exerciseId, restSeconds?, plannedSets: [{ quantity, setType, targetRepsMin, targetRepsMax?, dropTargetReps? }] }] }` |
-| Sessões | `POST /api/workout-sessions`, `GET` (paginado), `GET /{id}` | `CreateWorkoutSessionRequest { clientId, workoutId, startedAt, finishedAt, observations?, sets: [{ exerciseId, plannedSetId?, setType, weightKg, reps, completedAt }] }`; `WorkoutSessionResponse { id, clientId, workoutId, startedAt, finishedAt, durationSeconds, totalVolumeKg, observations?, sets: SessionSetResponse[] }` (`isPersonalRecord` por série) |
-| Cardio | `POST /api/cardio-sessions`, `GET` (paginado) | `CreateCardioSessionRequest { clientId, startedAt, finishedAt }`; `CardioSessionResponse { startedAt, finishedAt }` |
+| Perfil | `GET /api/profile` (sem perfil salvo, 200 com os padrões: `heightCm: null`, meta 0, descanso 90, `America/Sao_Paulo`), `PUT /api/profile` (200; cria ou atualiza), `GET /api/profile/bmi` (404 sem perfil ou sem peso; 400 sem altura) | `UserProfileResponse { userId, heightCm?, weeklyCardioGoalMinutes, defaultRestTimeSeconds, timeZone }`; `UpsertUserProfileRequest` igual sem `userId`; `UserProfileBMIResponse { lastWeightDate, lastWeightKg, bmi }` |
+| Peso | `GET /api/weight-entries` (paginado), `GET /{id}`, `POST` (201), `DELETE /{id}` (204; 404 se não existe) | `WeightEntryRequest { entryDate, weight }`; `WeightEntryResponse { id, userId, entryDate, weight }` |
+| Exercícios | `GET /api/exercises` (paginado, `search`, `muscleGroup`, `includeArchived`), `GET /{id}`, `POST` (201), `PUT /{id}`, `POST /{id}/archive` e `POST /{id}/unarchive` (200 com o exercício; global → 400) | `ExerciseResponse { id, name, muscleGroup, isArchived, observations?, isGlobal }`; `Create/UpdateExerciseRequest { name, muscleGroup, observations? }` |
+| Fichas | `GET /api/workouts?includeArchived` (sem paginação), `GET /{id}`, `POST` (201; exercício inexistente → 404), `PUT /{id}`, `POST /{id}/archive` e `POST /{id}/unarchive` (200 com a ficha) | `WorkoutSummaryResponse { id, name, daysOfWeek }`; `WorkoutResponse { id, name, observations?, daysOfWeek, exercises: WorkoutExerciseResponse[] }`; `WorkoutExerciseResponse { id, exerciseId, exerciseName, order, restSeconds?, plannedSets }`; `PlannedSetResponse { id, order, quantity, setType, targetRepsMin?, targetRepsMax?, dropTargetReps? }`; request: `{ name, observations?, daysOfWeek, exercises: [{ exerciseId, restSeconds?, plannedSets: [{ quantity, setType, targetRepsMin, targetRepsMax?, dropTargetReps? }] }] }` |
+| Sessões | `POST /api/workout-sessions` (201; reenvio do mesmo `clientId` devolve a já gravada), `GET` (paginado), `GET /{id}` | `CreateWorkoutSessionRequest { clientId, workoutId, startedAt, finishedAt, observations?, sets: [{ exerciseId, plannedSetId?, setType, weightKg, reps, completedAt }] }`; `WorkoutSessionResponse { id, clientId, workoutId, startedAt, finishedAt, durationSeconds, totalVolumeKg, observations?, sets: SessionSetResponse[] }` (`isPersonalRecord` por série) |
+| Cardio | `POST /api/cardio-sessions` (201; reenvio do mesmo `clientId` devolve o já gravado), `GET` (paginado), `GET /{id}` | `CreateCardioSessionRequest { clientId, startedAt, finishedAt }`; `CardioSessionResponse { id, startedAt, finishedAt }` |
 | Dashboard | `GET /api/dashboard/weekly?startDate=` (opcional; a API recua até a segunda) | `WeeklyDashboardResponse { weekStart, weekEnd, timeZone, workouts: { planned, completed }, weekTotalVolumeKg, previousWeekTotalVolumeKg, cardioProgress: { minutesCompleted, goalMinutes, sessionCount }, activeWorkoutTimeSeconds, totalActiveTimeSeconds, weeklyWorkouts: WorkoutResponse[], days: [{ date, plannedWorkoutIds, sessions: [{ id, clientId, workoutId, startedAt, durationSeconds, totalVolumeKg, personalRecordCount }], cardioMinutesCompleted }] }` |
 | Progresso | `GET /api/exercises/{id}/progress?startDate&endDate` (`ExercisesController`); `GET /api/dashboard/progress?startDate&endDate&includeArchivedExercises` (`DashboardController`, devolve a lista) | `GetExercisesProgressResponse { exerciseName, progress: [{ recordedDate, reps, weightKg }] }`: um ponto por dia (melhor série de `Working`/`Drop`: maior carga, depois mais repetições), em ordem cronológica |
 
@@ -276,10 +298,8 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
   `applyNestedFieldErrors` (`utils/formErrors.ts`) e `resolveWorkoutFieldPath`
   (`features/workouts/logic/formPaths.ts`).
 
-### Lacunas da API encontradas (reportadas, não corrigidas pelo front)
+### Lacunas da API que continuam (reportadas, não corrigidas pelo front)
 
-- Os controllers foram publicados. Dashboard, progresso e histórico de treinos já usam as rotas e os
-  DTOs reais; o alinhamento do resto do app com eles é uma entrega separada.
 - `GetExercisesProgressResponse` não traz o `id` do exercício: a lista da aba Progresso liga o nome
   ao id pelo catálogo (`exercises:all`, sem acento e sem caixa). Nome repetido no catálogo (um
   global e um do usuário) fica sem link para o detalhe.
@@ -287,21 +307,12 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
   `false` é recusado com 400. O app manda sempre `true` e marca os arquivados pelo catálogo.
 - O progresso devolve só a melhor série de cada dia: não há volume do exercício por dia nem séries
   para os PRs oficiais no período. O gráfico marca PRs aproximados (ver "Dashboard e progresso").
-- `GET /api/profile` responde **404** enquanto o perfil não foi salvo (o planejamento geral previa
-  devolver os padrões). O app trata o 404 como "sem perfil" e mostra os padrões (descanso 90 s,
-  meta 0, fuso do aparelho); o primeiro `PUT` cria o perfil.
-- `GET /api/profile/bmi` responde 404 sem perfil ou sem registro de peso (o app mostra "—") e
-  **500** quando o perfil não tem altura (`InvalidOperationException` sem tratamento). O app só
-  consulta o IMC com altura informada e, sem o valor da API, calcula localmente
-  (`features/weight/logic/bmi.ts`).
-- `WeightEntryResponse` não traz `id`, mas o `DELETE` é por id: o app não consegue apagar um
-  registro de peso até a resposta incluir o `id`.
-- `CardioSessionResponse` não traz `id`, `clientId` nem `durationSeconds`; o app calcula a duração
-  a partir das datas.
 - `CreateCardioSessionRequestValidator` compara `StartedAt` e `FinishedAt` com `DateTimeOffset.Now`
   **sem tolerância de relógio** (o de treino tem 5 min). Um aparelho com o relógio adiantado em
   relação ao servidor recebe 400 e o cardio fica parado na fila como recusado. Sugestão para a
   API: a mesma tolerância do treino.
+- `CardioSessionResponse` não traz `clientId` nem `durationSeconds`; o app calcula a duração a
+  partir das datas.
 - `WorkoutSummaryResponse` e `WorkoutResponse` não trazem `isArchived`: o app considera arquivada
   a ficha que não está na lista de ativas (`GET /api/workouts` sem `includeArchived`).
 - `WorkoutSummaryResponse` não traz o número de exercícios nem de séries: a aba Treinos busca o
@@ -316,6 +327,15 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
   fila trata como recusa definitiva, igual ao 400.
 - A API não limita a carga; o banco é `decimal(6,2)`. O app recusa acima de 9.999,99 kg para não
   receber 500.
+- O `GlobalExceptionHandler` não repassa a mensagem da exceção: `DomainException`,
+  `NotFoundException` e `ConflictException` chegam **sem `detail`**. O app mostra a mensagem
+  genérica do status (ex.: arquivar um exercício global mostra "Os dados enviados são inválidos.").
+- `GET /api/profile` devolve os padrões quando o perfil não foi salvo, mas `GET /api/profile/bmi`
+  continua respondendo 404 sem perfil salvo. O app só consulta o IMC com altura informada (o que
+  exige perfil salvo) e trata 404 e 400 como "sem IMC"; sem o valor da API, calcula localmente
+  (`features/weight/logic/bmi.ts`).
+- O fuso padrão do perfil não salvo é `America/Sao_Paulo`, não o do aparelho: o usuário em outro
+  fuso precisa trocar no Perfil.
 
 ## Banco local (SQLite)
 
