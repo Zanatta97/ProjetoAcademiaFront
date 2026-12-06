@@ -138,7 +138,8 @@ export default function RootLayout() {
               {/* Treino ativo: tela cheia, fora das abas. Sem gesto de voltar por engano. */}
               <Stack.Screen name="session/active" options={{ gestureEnabled: false }} />
               <Stack.Screen name="session/summary" options={{ gestureEnabled: false }} />
-              <Stack.Screen name="cardio" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="cardio/index" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="cardio/history" />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>
               <Stack.Screen name="(auth)" />
