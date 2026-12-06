@@ -56,6 +56,13 @@ item chama o callback e volta. Sair sem escolher cancela a seleção. O catálog
 offline vem de `fetchAllExercises()` (`features/exercises/catalog.ts`), gravado em `api_cache` com
 a chave `exercises:all` (inclui arquivados; quem usa filtra).
 
+Fichas: o formulário (`features/workouts/components/WorkoutForm.tsx`) recebe o seletor por prop
+(`onPickExercise`); as rotas passam `openExercisePicker` (`features/workouts/exercisePicker.ts`),
+que embrulha o `selectionStore` e o `router.push`. **Iniciar** abre
+`/session/active?workoutId=<id>` (provisória até a entrega do treino ativo). A aba Treinos busca
+o detalhe de cada ficha ativa: mostra o tamanho (o resumo da API não traz) e deixa a ficha gravada
+no `api_cache` (`workouts:<id>`) para o treino offline.
+
 Fluxo de autenticação: grupo `(auth)` com login e cadastro. O `_layout` raiz usa
 `Stack.Protected` com a flag de sessão do `authStore`.
 
@@ -108,10 +115,12 @@ ProjetoAcademiaFront/
     │       ├── schemas.ts     (zod dos formulários)
     │       ├── store.ts       (Zustand, só onde houver estado de cliente)
     │       ├── logic/         (funções puras: volume, timer, PR, dias da semana…)
-    │       └── components/    (UI da feature, sem acesso a dados)
+    │       ├── components/    (UI da feature, sem acesso a dados)
+    │       └── <enum>.ts      (enum da API com rótulo pt-BR: muscleGroups.ts, setTypes.ts)
     ├── components/
     │   └── ui/                (Button, Card, Text, Mono, Input, Screen, ScreenHeader, Banner,
-    │                           Badge, Chip, LoadingState, ErrorState, EmptyState, ProgressBar)
+    │                           Badge, Chip, IconButton, LoadingState, ErrorState, EmptyState,
+    │                           ProgressBar)
     ├── hooks/                 (hooks genéricos, sem dado da API: useDebouncedValue)
     ├── lib/
     │   ├── http/              (client.ts, ApiError.ts, problemDetails.ts, endpoints.ts, types.ts)
@@ -220,6 +229,22 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
 | Dashboard | `GET /api/dashboard/weekly?startDate=` | `WeeklyDashboardResponse { weekStart, weekEnd, timeZone, workouts: { planned, completed }, weekTotalVolumeKg, previousWeekTotalVolumeKg, cardioProgress: { minutesCompleted, goalMinutes, sessionCount }, activeWorkoutTimeSeconds, totalActiveTimeSeconds, weeklyWorkouts: WorkoutResponse[], days: [{ date, plannedWorkoutIds, sessions: [{ id, clientId, workoutId, startedAt, durationSeconds, totalVolumeKg, personalRecordCount }], cardioMinutesCompleted }] }` |
 | Progresso | `GET /api/exercises/{id}/progress?startDate&endDate`, `GET /api/exercises/progress?startDate&endDate&includeArchivedExercises` | `GetExercisesProgressResponse { exerciseName, progress: [{ recordedDate, reps, weightKg }] }` |
 
+### Fichas: regras espelhadas no app
+
+- Validação do zod (`features/workouts/schemas.ts`) igual aos validators da API: nome 1–100,
+  observações até 500, ao menos 1 exercício, descanso opcional > 0, quantidade > 0, repetições > 0,
+  faixa com máximo > mínimo, drop com ao menos 2 etapas > 0. Tetos de bom senso do app: 20 séries,
+  100 repetições, 3600 s de descanso, 6 etapas.
+- Dias são opcionais: a API aceita `"None"` (ficha avulsa, fora do "planejado").
+- **Drop**: `dropTargetReps` traz as repetições de **todas as etapas**, incluindo a primeira; o app
+  manda a primeira etapa também em `targetRepsMin` (a API exige > 0 em todo tipo) e
+  `targetRepsMax: null`.
+- Cor do tipo de série: `WarmUp` em `warmup`, `Feeder` neutro (`textMuted`), `Working` em
+  `primary`, `Drop` em `failure`.
+- Erros aninhados da API (`Exercises[0].PlannedSets[1].TargetRepsMax`) chegam ao campo via
+  `applyNestedFieldErrors` (`utils/formErrors.ts`) e `resolveWorkoutFieldPath`
+  (`features/workouts/logic/formPaths.ts`).
+
 ### Lacunas da API encontradas (reportadas, não corrigidas pelo front)
 
 - **Não há controllers**: nenhum recurso acima está exposto ainda. O front é escrito contra as
@@ -236,6 +261,14 @@ Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do pl
 - `CardioSessionResponse` não traz `id`, `clientId` nem `durationSeconds`; o app calcula a duração
   a partir das datas.
 - `WorkoutSessionResponse` não traz `id`; o app identifica a sessão pelo `clientId`.
+- `WorkoutSummaryResponse` e `WorkoutResponse` não trazem `isArchived`: o app considera arquivada
+  a ficha que não está na lista de ativas (`GET /api/workouts` sem `includeArchived`).
+- `WorkoutSummaryResponse` não traz o número de exercícios nem de séries: a aba Treinos busca o
+  detalhe de cada ficha ativa (uma requisição por ficha).
+- `WorkoutExerciseRequestValidator` não exige séries planejadas (aceita exercício sem série). O app
+  exige ao menos uma.
+- Não está documentado se `DropTargetReps` inclui a primeira etapa; o app assume que sim (ver
+  "Fichas: regras espelhadas no app").
 
 ## Banco local (SQLite)
 

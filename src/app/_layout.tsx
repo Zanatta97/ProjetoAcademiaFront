@@ -124,6 +124,11 @@ export default function RootLayout() {
               <Stack.Screen name="exercises/index" />
               <Stack.Screen name="exercises/new" />
               <Stack.Screen name="exercises/[id]" />
+              <Stack.Screen name="workouts/new" />
+              <Stack.Screen name="workouts/[id]/index" />
+              <Stack.Screen name="workouts/[id]/edit" />
+              {/* Treino ativo: tela cheia, fora das abas. Sem gesto de voltar por engano. */}
+              <Stack.Screen name="session/active" options={{ gestureEnabled: false }} />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>
               <Stack.Screen name="(auth)" />
