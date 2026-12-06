@@ -7,6 +7,8 @@
  */
 import { useQuery } from '@tanstack/react-query';
 
+import { createCardioSession } from '@/features/cardio/api';
+import type { CreateCardioSessionRequest } from '@/features/cardio/types';
 import { createWorkoutSession } from '@/features/sessions/api';
 import type { CreateWorkoutSessionRequest } from '@/features/sessions/types';
 import { useAuthStore } from '@/lib/auth/authStore';
@@ -30,14 +32,10 @@ export type { PendingUpload, UploadKind } from './pendingStore';
 type Sender = (payload: unknown) => Promise<unknown>;
 
 /** Quem envia cada tipo. O payload foi montado e validado pela feature ao finalizar. */
-const senders: Partial<Record<UploadKind, Sender>> = {
+const senders: Record<UploadKind, Sender> = {
   workout: (payload) => createWorkoutSession(payload as CreateWorkoutSessionRequest),
+  cardio: (payload) => createCardioSession(payload as CreateCardioSessionRequest),
 };
-
-/** Registra o envio de um tipo (o cardio registra o seu). */
-export function registerUploadSender(kind: UploadKind, sender: Sender): void {
-  senders[kind] = sender;
-}
 
 /** Chaves do TanStack Query. */
 export const pendingUploadKeys = {
@@ -134,9 +132,6 @@ async function runQueue({ retryFailed = false }: ProcessOptions): Promise<Proces
     }
 
     const sender = senders[entry.kind];
-    if (!sender) {
-      continue;
-    }
 
     if (entry.payload === null) {
       const message = 'Os dados gravados no aparelho estão corrompidos.';

@@ -1,3 +1,4 @@
+import { createCardioSession } from '@/features/cardio/api';
 import { createWorkoutSession } from '@/features/sessions/api';
 import type { CreateWorkoutSessionRequest } from '@/features/sessions/types';
 import { ApiError, NetworkError } from '@/lib/http/ApiError';
@@ -44,6 +45,7 @@ jest.mock('./pendingStore', () => ({
 }));
 
 jest.mock('@/features/sessions/api', () => ({ createWorkoutSession: jest.fn() }));
+jest.mock('@/features/cardio/api', () => ({ createCardioSession: jest.fn() }));
 jest.mock('@/lib/auth/authStore', () => ({
   useAuthStore: { getState: () => mockAuth },
 }));
@@ -52,6 +54,7 @@ jest.mock('@/lib/query/queryClient', () => ({
 }));
 
 const sendMock = jest.mocked(createWorkoutSession);
+const sendCardioMock = jest.mocked(createCardioSession);
 
 const payload = (clientId: string) =>
   ({ clientId, workoutId: 7, sets: [] }) as unknown as CreateWorkoutSessionRequest;
@@ -63,6 +66,7 @@ beforeEach(() => {
   mockAuth.status = 'signedIn';
   mockInvalidate.mockClear();
   sendMock.mockReset();
+  sendCardioMock.mockReset();
 });
 
 describe('processQueue', () => {
@@ -173,6 +177,30 @@ describe('processQueue', () => {
     expect(result.skipped).toBe(true);
     expect(sendMock).not.toHaveBeenCalled();
     expect(mockRows).toHaveLength(1);
+  });
+
+  it('cardio vai pelo endpoint de cardio, na mesma ordem da fila', async () => {
+    const cardio = {
+      clientId: 'k',
+      startedAt: '2026-12-05T20:00:00.000Z',
+      finishedAt: '2026-12-05T20:30:00.000Z',
+    };
+    await enqueue('workout', 'a', payload('a'));
+    await enqueue('cardio', 'k', cardio);
+    sendMock.mockResolvedValueOnce(response('a') as never);
+    sendCardioMock.mockResolvedValueOnce({
+      startedAt: cardio.startedAt,
+      finishedAt: cardio.finishedAt,
+    });
+
+    const result = await processQueue();
+
+    expect(sendCardioMock).toHaveBeenCalledWith(cardio);
+    expect(result.sent.map((item) => [item.kind, item.clientId])).toEqual([
+      ['workout', 'a'],
+      ['cardio', 'k'],
+    ]);
+    expect(mockRows).toEqual([]);
   });
 
   it('o mesmo clientId não entra duas vezes na fila', async () => {
