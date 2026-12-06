@@ -81,15 +81,35 @@ describe('profileSchema', () => {
 });
 
 describe('toProfileFormInput', () => {
-  it('sem perfil salvo, usa os padrões e o fuso do aparelho', () => {
-    const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-    expect(toProfileFormInput(null)).toEqual({
+  it('perfil padrão da API (nunca salvo): altura vazia e os padrões do domínio', () => {
+    expect(
+      toProfileFormInput({
+        userId: 'u1',
+        heightCm: null,
+        defaultRestTimeSeconds: 90,
+        weeklyCardioGoalMinutes: 0,
+        timeZone: 'America/Sao_Paulo',
+      }),
+    ).toEqual({
       heightCm: '',
       defaultRestTimeSeconds: '90',
       weeklyCardioGoalMinutes: '0',
-      timeZone: deviceTimeZone,
+      timeZone: 'America/Sao_Paulo',
     });
+  });
+
+  it('fuso vazio cai no do aparelho', () => {
+    const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    expect(
+      toProfileFormInput({
+        userId: 'u1',
+        heightCm: 180,
+        defaultRestTimeSeconds: 90,
+        weeklyCardioGoalMinutes: 0,
+        timeZone: '',
+      }).timeZone,
+    ).toBe(deviceTimeZone);
   });
 
   it('com perfil, usa os valores dele', () => {

@@ -9,10 +9,12 @@ export interface CreateCardioSessionRequest {
 }
 
 /**
- * Resposta do `POST` e item do `GET` paginado. Não traz `id`, `clientId` nem a duração: o app
- * calcula a duração pelas datas.
+ * Resposta do `POST` (201) e do `GET /{id}`, e item do `GET` paginado. Não traz `clientId` nem a
+ * duração: o app calcula a duração pelas datas.
  */
 export interface CardioSessionResponse {
+  /** `long` na API. */
+  id: number;
   startedAt: string;
   finishedAt: string;
 }

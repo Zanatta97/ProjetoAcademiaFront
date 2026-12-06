@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { FlatList, KeyboardAvoidingView, RefreshControl, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  RefreshControl,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,7 +26,11 @@ import {
 import { WeightChartCard } from '@/features/weight/components/WeightChartCard';
 import { WeightEntryRow } from '@/features/weight/components/WeightEntryRow';
 import { buildWeightSeries } from '@/features/weight/logic/weightSeries';
-import { useCreateWeightEntryMutation, useWeightEntriesQuery } from '@/features/weight/queries';
+import {
+  useCreateWeightEntryMutation,
+  useDeleteWeightEntryMutation,
+  useWeightEntriesQuery,
+} from '@/features/weight/queries';
 import {
   weightEntrySchema,
   type WeightEntryFormInput,
@@ -30,15 +41,32 @@ import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
 import { colors, spacing } from '@/theme';
 import { formatDate } from '@/utils/dates';
+import { formatWeight } from '@/utils/format';
 import { applyFieldErrors } from '@/utils/formErrors';
 
 const FIELDS = ['entryDate', 'weight'] as const;
 
 export default function WeightScreen() {
   const weightQuery = useWeightEntriesQuery();
+  const deleteMutation = useDeleteWeightEntryMutation();
 
   const entries = weightQuery.data?.pages.flatMap((page) => page.data.items) ?? [];
   const offlineNotice = getOfflineNotice(weightQuery.data?.pages.find((page) => page.fromCache));
+
+  const confirmDelete = (entry: WeightEntryResponse) => {
+    Alert.alert(
+      'Apagar registro?',
+      `O peso de ${formatWeight(entry.weight)} em ${formatDate(entry.entryDate)} será apagado. O IMC passa a usar o registro mais recente que sobrar.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Apagar',
+          style: 'destructive',
+          onPress: () => deleteMutation.mutate(entry.id),
+        },
+      ],
+    );
+  };
 
   const renderEmpty = () => {
     if (weightQuery.isPending) {
@@ -70,12 +98,14 @@ export default function WeightScreen() {
         </View>
         <FlatList<WeightEntryResponse>
           data={entries}
-          keyExtractor={(item, index) => `${item.entryDate}-${index}`}
+          keyExtractor={(item) => String(item.id)}
           renderItem={({ item, index }) => (
             <WeightEntryRow
               entryDate={item.entryDate}
               weightKg={item.weight}
               previousWeightKg={entries[index + 1]?.weight}
+              onDelete={() => confirmDelete(item)}
+              deleteDisabled={deleteMutation.isPending}
             />
           )}
           keyboardShouldPersistTaps="handled"
@@ -98,6 +128,11 @@ export default function WeightScreen() {
                 <Text variant="label" color="textMuted">
                   Registros
                 </Text>
+              )}
+              {deleteMutation.isError && (
+                <Banner
+                  message={`Não foi possível apagar o registro. ${getErrorMessage(deleteMutation.error)}`}
+                />
               )}
             </View>
           }

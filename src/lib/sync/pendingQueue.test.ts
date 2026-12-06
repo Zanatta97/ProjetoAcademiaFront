@@ -189,6 +189,7 @@ describe('processQueue', () => {
     await enqueue('cardio', 'k', cardio);
     sendMock.mockResolvedValueOnce(response('a') as never);
     sendCardioMock.mockResolvedValueOnce({
+      id: 7,
       startedAt: cardio.startedAt,
       finishedAt: cardio.finishedAt,
     });

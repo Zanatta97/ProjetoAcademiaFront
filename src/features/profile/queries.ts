@@ -15,7 +15,7 @@ export const profileKeys = {
 export const PROFILE_CACHE_KEY = 'profile';
 export const BMI_CACHE_KEY = 'profile:bmi';
 
-/** Perfil (`null` antes do primeiro salvamento), com fallback para o cache local. */
+/** Perfil (os padrões da API antes do primeiro salvamento), com fallback para o cache local. */
 export function useProfileQuery() {
   return useQuery({
     queryKey: profileKeys.detail(),
@@ -24,11 +24,14 @@ export function useProfileQuery() {
 }
 
 export interface UseBmiQueryOptions {
-  /** Só consulta com altura informada: sem ela a API não calcula o IMC. */
+  /** Só consulta com altura informada: sem ela a API responde 400 e não há IMC. */
   enabled?: boolean;
 }
 
-/** Peso mais recente e IMC (`null` sem registro de peso), com fallback para o cache local. */
+/**
+ * Peso mais recente e IMC (`null` sem peso, sem perfil ou sem altura), com fallback para o cache
+ * local.
+ */
 export function useBmiQuery({ enabled = true }: UseBmiQueryOptions = {}) {
   return useQuery({
     queryKey: profileKeys.bmi(),
@@ -44,7 +47,7 @@ export function useUpdateProfileMutation() {
   return useMutation({
     mutationFn: (request: UpsertUserProfileRequest) => upsertProfile(request),
     onSuccess: async (profile) => {
-      queryClient.setQueryData<Cached<UserProfileResponse | null>>(profileKeys.detail(), {
+      queryClient.setQueryData<Cached<UserProfileResponse>>(profileKeys.detail(), {
         data: profile,
         fromCache: false,
         updatedAt: new Date().toISOString(),
