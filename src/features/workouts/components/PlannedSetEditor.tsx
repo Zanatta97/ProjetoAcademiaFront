@@ -72,7 +72,8 @@ export function PlannedSetEditor({
         )}
         <View style={styles.spacer} />
         <IconButton
-          icon={<Trash2 size={18} color={colors.textMuted} />}
+          icon={Trash2}
+          tone="muted"
           accessibilityLabel={`${accessibilityPrefix}: remover`}
           onPress={onRemove}
           disabled={disabled || !canRemove}
@@ -185,8 +186,8 @@ export function PlannedSetEditor({
                 value={field.value}
                 onValueChange={field.onChange}
                 disabled={disabled}
-                trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor={colors.textMain}
+                trackColor={{ false: colors.track, true: colors.primary }}
+                thumbColor={colors.switchThumb}
               />
             </View>
           )}
@@ -220,7 +221,8 @@ export function PlannedSetEditor({
                 )}
               />
               <IconButton
-                icon={<X size={18} color={colors.textMuted} />}
+                icon={X}
+                tone="muted"
                 accessibilityLabel={`${accessibilityPrefix}: remover etapa ${stageIndex + 1}`}
                 onPress={() => stages.remove(stageIndex)}
                 disabled={disabled || stages.fields.length <= DROP_STAGES_MIN}
@@ -236,7 +238,7 @@ export function PlannedSetEditor({
             <Button
               label="Adicionar etapa"
               variant="secondary"
-              icon={<Plus size={18} color={colors.textMain} />}
+              icon={Plus}
               accessibilityLabel={`${accessibilityPrefix}: adicionar etapa`}
               onPress={() => stages.append({ value: '' })}
               disabled={disabled}

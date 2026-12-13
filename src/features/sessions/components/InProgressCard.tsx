@@ -1,8 +1,7 @@
-import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Play } from 'lucide-react-native';
+import { Play, type LucideIcon } from 'lucide-react-native';
 
-import { Button, Card, Mono, Text } from '@/components/ui';
+import { Button, Card, IconBox, Mono, Text } from '@/components/ui';
 import { colors, spacing } from '@/theme';
 import { formatDuration } from '@/utils/format';
 
@@ -13,7 +12,7 @@ export interface InProgressCardProps {
   title: string;
   /** Desde o início (calculado de `startedAt`). */
   elapsedSeconds: number;
-  icon: ReactNode;
+  icon: LucideIcon;
   onResume: () => void;
   testID?: string;
 }
@@ -30,9 +29,9 @@ export function InProgressCard({
   return (
     <Card style={styles.card} testID={testID}>
       <View style={styles.row}>
-        {icon}
+        <IconBox icon={icon} />
         <View style={styles.texts}>
-          <Text variant="label" color="primary">
+          <Text variant="label" color="primaryText">
             {label}
           </Text>
           <Text variant="heading" numberOfLines={1}>
@@ -48,7 +47,7 @@ export function InProgressCard({
       </View>
       <Button
         label="Retomar"
-        icon={<Play size={18} color={colors.textMain} />}
+        icon={Play}
         accessibilityLabel={`Retomar: ${title}`}
         onPress={onResume}
         fullWidth

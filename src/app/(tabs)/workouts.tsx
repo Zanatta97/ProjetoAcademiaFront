@@ -94,7 +94,7 @@ export default function WorkoutsScreen() {
     if (active.length === 0 && archived.length === 0) {
       return (
         <EmptyState
-          icon={<Dumbbell size={32} color={colors.textMuted} strokeWidth={1.75} />}
+          icon={Dumbbell}
           title={showArchived ? 'Nenhuma ficha' : 'Nenhuma ficha ainda'}
           message="Monte a ficha com os exercícios, o descanso e as séries de cada um."
           actionLabel="Criar primeira ficha"
@@ -107,7 +107,7 @@ export default function WorkoutsScreen() {
       <View style={styles.sections}>
         <Button
           label="Nova ficha"
-          icon={<Plus size={18} color={colors.textMain} />}
+          icon={Plus}
           onPress={() => router.push('/workouts/new')}
           fullWidth
         />
@@ -150,7 +150,7 @@ export default function WorkoutsScreen() {
           onRefresh={refresh}
           tintColor={colors.primary}
           colors={[colors.primary]}
-          progressBackgroundColor={colors.card}
+          progressBackgroundColor={colors.elevated}
         />
       }
     >
@@ -161,7 +161,7 @@ export default function WorkoutsScreen() {
         <Button
           label="Exercícios"
           variant="secondary"
-          icon={<Library size={18} color={colors.textMain} />}
+          icon={Library}
           onPress={() => router.push('/exercises')}
           accessibilityHint="Abre o catálogo de exercícios"
           style={styles.headerButton}
@@ -175,8 +175,8 @@ export default function WorkoutsScreen() {
           accessibilityLabel="Mostrar arquivadas"
           value={showArchived}
           onValueChange={setShowArchived}
-          trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor={colors.textMain}
+          trackColor={{ false: colors.track, true: colors.primary }}
+          thumbColor={colors.switchThumb}
         />
       </View>
       {offlineNotice && <Banner tone="offline" message={offlineNotice} />}

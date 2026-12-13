@@ -6,7 +6,7 @@ import { Plus } from 'lucide-react-native';
 
 import { Banner, Button, Input, Text } from '@/components/ui';
 import { getErrorMessage } from '@/lib/http/problemDetails';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 import { applyNestedFieldErrors } from '@/utils/formErrors';
 
 import { resolveWorkoutFieldPath } from '../logic/formPaths';
@@ -183,7 +183,7 @@ export function WorkoutForm({
       <Button
         label="Adicionar exercício"
         variant="secondary"
-        icon={<Plus size={18} color={colors.textMain} />}
+        icon={Plus}
         onPress={() => onPickExercise((picked) => exercises.append(newWorkoutExerciseForm(picked)))}
         disabled={blocked}
         fullWidth

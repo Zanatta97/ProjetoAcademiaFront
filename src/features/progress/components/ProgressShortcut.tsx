@@ -1,12 +1,11 @@
-import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 
-import { Text } from '@/components/ui';
+import { IconBox, Text } from '@/components/ui';
 import { colors, opacity, spacing, touchTarget } from '@/theme';
 
 export interface ProgressShortcutProps {
-  icon: ReactNode;
+  icon: LucideIcon;
   title: string;
   description: string;
   onPress: () => void;
@@ -22,7 +21,7 @@ export function ProgressShortcut({ icon, title, description, onPress }: Progress
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      {icon}
+      <IconBox icon={icon} />
       <View style={styles.texts}>
         <Text variant="bodyStrong">{title}</Text>
         <Text variant="caption" color="textMuted">

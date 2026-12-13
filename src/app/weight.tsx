@@ -116,7 +116,7 @@ export default function WeightScreen() {
               onRefresh={() => void weightQuery.refetch()}
               tintColor={colors.primary}
               colors={[colors.primary]}
-              progressBackgroundColor={colors.card}
+              progressBackgroundColor={colors.elevated}
             />
           }
           ListHeaderComponent={

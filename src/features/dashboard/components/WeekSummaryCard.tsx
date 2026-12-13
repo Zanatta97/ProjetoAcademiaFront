@@ -99,7 +99,7 @@ export function WeekSummaryCard({
           <Mono variant="large" adjustsFontSizeToFit numberOfLines={1}>
             {formatWeight(volumeKg)}
           </Mono>
-          <Text variant="caption" color={change.trend === 'up' ? 'primary' : 'textMuted'}>
+          <Text variant="caption" color={change.trend === 'up' ? 'success' : 'textMuted'}>
             {describeVolumeChange(change)}
           </Text>
         </View>

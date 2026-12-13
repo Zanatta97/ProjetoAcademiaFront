@@ -1,23 +1,38 @@
 import { StyleSheet, View } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
 
+import { Mono } from '@/components/ui/Mono';
 import { Text } from '@/components/ui/Text';
-import { colors, radius, spacing } from '@/theme';
-
-export type BadgeTone = 'neutral' | 'primary';
+import { colors, radius, spacing, tones, type Tone } from '@/theme';
 
 export interface BadgeProps {
   label: string;
-  /** `neutral`: borda e texto apagado. `primary`: destaque azul (ex.: "Global"). */
-  tone?: BadgeTone;
+  /**
+   * Padrão: `muted` (texto apagado). `primary`: destaque azul (ex.: "Global"). Cores de treino só em
+   * feedback de treino (ex.: recordes em `amber`).
+   */
+  tone?: Tone;
+  icon?: LucideIcon;
+  /** Conteúdo numérico (ex.: "2/3"), em JetBrains Mono. */
+  mono?: boolean;
 }
 
-/** Selo curto ao lado de um título (ex.: "Global", "Arquivado"). */
-export function Badge({ label, tone = 'neutral' }: BadgeProps) {
+/** Selo curto (ex.: "Global", "Arquivado", "2 recordes"). */
+export function Badge({ label, tone = 'muted', icon: Icon, mono = false }: BadgeProps) {
+  const { surface, border, content } = tones[tone];
+
   return (
-    <View style={[styles.badge, tone === 'primary' && styles.primary]}>
-      <Text variant="label" color={tone === 'primary' ? 'primary' : 'textMuted'}>
-        {label}
-      </Text>
+    <View style={[styles.badge, { backgroundColor: colors[surface], borderColor: colors[border] }]}>
+      {Icon && <Icon size={12} color={colors[content]} />}
+      {mono ? (
+        <Mono variant="small" color={content}>
+          {label}
+        </Mono>
+      ) : (
+        <Text variant="label" color={content}>
+          {label}
+        </Text>
+      )}
     </View>
   );
 }
@@ -25,13 +40,12 @@ export function Badge({ label, tone = 'neutral' }: BadgeProps) {
 const styles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xxs,
-    borderRadius: radius.pill,
+    borderRadius: radius.xs,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
-  },
-  primary: {
-    borderColor: colors.primary,
   },
 });

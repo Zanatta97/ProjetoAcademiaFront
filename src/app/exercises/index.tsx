@@ -121,7 +121,7 @@ export default function ExercisesScreen() {
             <Button
               label="Novo"
               variant="secondary"
-              icon={<Plus size={18} color={colors.textMain} />}
+              icon={Plus}
               onPress={() => router.push('/exercises/new')}
               accessibilityLabel="Novo exercício"
               style={styles.newButton}
@@ -148,8 +148,8 @@ export default function ExercisesScreen() {
               accessibilityLabel="Mostrar arquivados"
               value={showArchived}
               onValueChange={setShowArchived}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor={colors.textMain}
+              trackColor={{ false: colors.track, true: colors.primary }}
+              thumbColor={colors.switchThumb}
             />
           </View>
         )}
@@ -176,7 +176,7 @@ export default function ExercisesScreen() {
             onRefresh={() => void exercisesQuery.refetch()}
             tintColor={colors.primary}
             colors={[colors.primary]}
-            progressBackgroundColor={colors.card}
+            progressBackgroundColor={colors.elevated}
           />
         }
         ListEmptyComponent={renderEmpty}

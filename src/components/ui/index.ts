@@ -1,5 +1,5 @@
 export { Badge } from './Badge';
-export type { BadgeProps, BadgeTone } from './Badge';
+export type { BadgeProps } from './Badge';
 export { Banner } from './Banner';
 export type { BannerProps, BannerTone } from './Banner';
 export { Button } from './Button';
@@ -12,6 +12,8 @@ export { EmptyState } from './EmptyState';
 export type { EmptyStateProps } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export type { ErrorStateProps } from './ErrorState';
+export { IconBox } from './IconBox';
+export type { IconBoxProps, IconBoxSize } from './IconBox';
 export { IconButton } from './IconButton';
 export type { IconButtonProps } from './IconButton';
 export { Input } from './Input';

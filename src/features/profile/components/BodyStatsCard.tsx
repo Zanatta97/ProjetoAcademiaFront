@@ -69,10 +69,10 @@ export function BodyStatsCard({
         onPress={onOpenHistory}
         style={({ pressed }) => [styles.link, pressed && styles.pressed]}
       >
-        <Text variant="bodyStrong" color="primary" style={styles.linkText}>
+        <Text variant="bodyStrong" color="primaryText" style={styles.linkText}>
           Histórico de peso
         </Text>
-        <ChevronRight size={20} color={colors.primary} />
+        <ChevronRight size={20} color={colors.primaryText} />
       </Pressable>
     </Card>
   );

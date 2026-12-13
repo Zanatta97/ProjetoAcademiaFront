@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -7,31 +6,26 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import type { LucideIcon } from 'lucide-react-native';
 
 import { Text } from '@/components/ui/Text';
-import {
-  colors,
-  gradientDirection,
-  gradients,
-  opacity,
-  radius,
-  spacing,
-  touchTarget,
-} from '@/theme';
+import { colors, opacity, radius, spacing, touchTarget, type ColorToken } from '@/theme';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
 export interface ButtonProps {
   label: string;
   onPress: () => void;
-  /** Padrão: `primary` (gradiente azul). `danger` é para ações destrutivas, como finalizar treino. */
+  /**
+   * Muda só a borda e o texto; o fundo é sempre `control`. Padrão: `primary` (azul), a ação principal.
+   * `secondary`: borda e texto neutros. `danger`: ações destrutivas, como finalizar treino.
+   */
   variant?: ButtonVariant;
   /** Mostra o indicador e bloqueia o toque, mantendo o tamanho do botão. */
   loading?: boolean;
   disabled?: boolean;
-  /** Ícone à esquerda do rótulo. */
-  icon?: ReactNode;
+  /** Ícone à esquerda do rótulo, na cor do texto da variante. */
+  icon?: LucideIcon;
   fullWidth?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -39,13 +33,22 @@ export interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
+const ICON_SIZE = 18;
+
+/** Cor do rótulo, do ícone e do indicador de loading. */
+const CONTENT_COLORS: Record<ButtonVariant, ColorToken> = {
+  primary: 'primaryText',
+  secondary: 'textMain',
+  danger: 'failureText',
+};
+
 export function Button({
   label,
   onPress,
   variant = 'primary',
   loading = false,
   disabled = false,
-  icon,
+  icon: Icon,
   fullWidth = false,
   accessibilityLabel,
   accessibilityHint,
@@ -53,6 +56,7 @@ export function Button({
   style,
 }: ButtonProps) {
   const isBlocked = disabled || loading;
+  const contentColor = CONTENT_COLORS[variant];
 
   return (
     <Pressable
@@ -72,24 +76,16 @@ export function Button({
         style,
       ]}
     >
-      {variant === 'primary' && (
-        <LinearGradient
-          colors={gradients.primary}
-          start={gradientDirection.start}
-          end={gradientDirection.end}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
       {/* O conteúdo fica no lugar (invisível) durante o loading para o botão não mudar de tamanho. */}
       <View style={[styles.content, loading && styles.hidden]}>
-        {icon}
-        <Text variant="bodyStrong" color="textMain" numberOfLines={1}>
+        {Icon && <Icon size={ICON_SIZE} color={colors[contentColor]} />}
+        <Text variant="bodyStrong" color={contentColor} numberOfLines={1}>
           {label}
         </Text>
       </View>
       {loading && (
         <ActivityIndicator
-          color={colors.textMain}
+          color={colors[contentColor]}
           style={StyleSheet.absoluteFill}
           accessibilityLabel="Carregando"
         />
@@ -106,7 +102,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
+    backgroundColor: colors.control,
+    borderWidth: StyleSheet.hairlineWidth * 2,
   },
   fullWidth: {
     alignSelf: 'stretch',
@@ -121,7 +118,7 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
   pressed: {
-    opacity: opacity.pressed,
+    backgroundColor: colors.controlPressed,
   },
   disabled: {
     opacity: opacity.disabled,
@@ -130,14 +127,12 @@ const styles = StyleSheet.create({
 
 const variantStyles = StyleSheet.create({
   primary: {
-    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   secondary: {
-    backgroundColor: colors.card,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
   },
   danger: {
-    backgroundColor: colors.failure,
+    borderColor: colors.failure,
   },
 });

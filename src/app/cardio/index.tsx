@@ -16,6 +16,7 @@ import {
   Button,
   Card,
   ErrorState,
+  IconBox,
   LoadingState,
   Mono,
   Screen,
@@ -25,7 +26,7 @@ import {
 import { elapsedSeconds, formatCardioDuration, formatClock } from '@/features/cardio/logic/elapsed';
 import { finishCardioAndSync, useActiveCardioStore } from '@/features/cardio/store';
 import { useNow } from '@/hooks/useNow';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 import { formatTime } from '@/utils/dates';
 
 /**
@@ -60,7 +61,7 @@ export default function CardioScreen() {
         <Button
           label="Histórico"
           variant="secondary"
-          icon={<History size={16} color={colors.textMain} />}
+          icon={History}
           accessibilityLabel="Histórico de cardio"
           onPress={() => router.push('/cardio/history')}
           style={styles.headerButton}
@@ -100,7 +101,7 @@ export default function CardioScreen() {
       <Screen edges={['top', 'bottom']} contentStyle={styles.content}>
         {header}
         <View style={styles.center}>
-          <CircleCheck size={40} color={colors.success} />
+          <IconBox icon={CircleCheck} tone="success" size="lg" />
           <Text variant="label" color="textMuted">
             Cardio finalizado
           </Text>
@@ -116,13 +117,13 @@ export default function CardioScreen() {
         )}
         {upload.status === 'synced' && (
           <Card style={styles.status}>
-            <CircleCheck size={20} color={colors.success} />
+            <IconBox icon={CircleCheck} tone="success" />
             <Text style={styles.flex}>Sincronizado.</Text>
           </Card>
         )}
         {upload.status === 'pending' && (
           <Card style={styles.status}>
-            <CloudOff size={20} color={colors.textMuted} />
+            <IconBox icon={CloudOff} tone="muted" />
             <Text color="textMuted" style={styles.flex}>
               Pendente: salvo no aparelho, vai para o servidor quando houver conexão.
             </Text>
@@ -150,7 +151,7 @@ export default function CardioScreen() {
       <Screen edges={['top', 'bottom']} contentStyle={styles.content}>
         {header}
         <View style={styles.center}>
-          <HeartPulse size={40} color={colors.textMuted} strokeWidth={1.75} />
+          <IconBox icon={HeartPulse} size="lg" />
           <Mono variant="display" color="textMuted">
             {formatClock(0)}
           </Mono>
@@ -160,7 +161,7 @@ export default function CardioScreen() {
         </View>
         <Button
           label="Iniciar"
-          icon={<Play size={18} color={colors.textMain} />}
+          icon={Play}
           accessibilityLabel="Iniciar cardio"
           onPress={() => void start()}
           loading={busy}
@@ -203,7 +204,7 @@ export default function CardioScreen() {
     <Screen edges={['top', 'bottom']} contentStyle={styles.content}>
       {header}
       <View style={styles.center}>
-        <Text variant="label" color="primary">
+        <Text variant="label" color="primaryText">
           Cardio em andamento
         </Text>
         <Mono
@@ -219,7 +220,7 @@ export default function CardioScreen() {
         <Button
           label="Finalizar"
           variant="danger"
-          icon={<Square size={16} color={colors.textMain} />}
+          icon={Square}
           accessibilityLabel="Finalizar cardio"
           onPress={confirmFinish}
           loading={busy}
@@ -228,7 +229,7 @@ export default function CardioScreen() {
         <Button
           label="Descartar"
           variant="secondary"
-          icon={<Trash2 size={16} color={colors.textMain} />}
+          icon={Trash2}
           accessibilityLabel="Descartar cardio"
           onPress={confirmDiscard}
           disabled={busy}

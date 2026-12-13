@@ -24,7 +24,7 @@ import {
 import type { ExerciseResponse } from '@/features/exercises/types';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 export default function ExerciseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -181,13 +181,7 @@ function OwnExerciseEditor({ exercise }: ExerciseViewProps) {
       <Button
         label={exercise.isArchived ? 'Desarquivar' : 'Arquivar'}
         variant="secondary"
-        icon={
-          exercise.isArchived ? (
-            <ArchiveRestore size={18} color={colors.textMain} />
-          ) : (
-            <Archive size={18} color={colors.textMain} />
-          )
-        }
+        icon={exercise.isArchived ? ArchiveRestore : Archive}
         onPress={toggleArchived}
         loading={archiveMutation.isPending}
         disabled={updateMutation.isPending}

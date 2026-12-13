@@ -44,7 +44,7 @@ export function DaysOfWeekPicker({ value, onChange, disabled = false }: DaysOfWe
               disabled && styles.disabled,
             ]}
           >
-            <Text variant="caption" color={selected ? 'textMain' : 'textMuted'}>
+            <Text variant="caption" color={selected ? 'primaryText' : 'textMuted'}>
               {dayOfWeekShortLabels[day]}
             </Text>
           </Pressable>
@@ -65,16 +65,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.md,
-    backgroundColor: colors.card,
+    backgroundColor: colors.control,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
   },
   selected: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primarySoft,
     borderColor: colors.primary,
   },
   pressed: {
-    opacity: opacity.pressed,
+    backgroundColor: colors.controlPressed,
   },
   disabled: {
     opacity: opacity.disabled,

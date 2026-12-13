@@ -26,9 +26,9 @@ const navigationTheme: Theme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    primary: colors.primary,
+    primary: colors.primaryText,
     background: colors.bg,
-    card: colors.card,
+    card: colors.navBar,
     text: colors.textMain,
     border: colors.border,
     notification: colors.primary,

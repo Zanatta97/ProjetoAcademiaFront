@@ -73,7 +73,7 @@ export default function SessionsHistoryScreen() {
     }
     return (
       <EmptyState
-        icon={<Dumbbell size={32} color={colors.textMuted} strokeWidth={1.75} />}
+        icon={Dumbbell}
         title="Nenhum treino registrado"
         message="Os treinos finalizados aparecem aqui depois de enviados."
         actionLabel="Voltar"
@@ -116,7 +116,7 @@ export default function SessionsHistoryScreen() {
             }}
             tintColor={colors.primary}
             colors={[colors.primary]}
-            progressBackgroundColor={colors.card}
+            progressBackgroundColor={colors.elevated}
           />
         }
         ListHeaderComponent={

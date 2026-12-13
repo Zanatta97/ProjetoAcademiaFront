@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 
 import { IconButton, Text } from '@/components/ui';
-import { colors, opacity, spacing } from '@/theme';
+import { opacity, spacing } from '@/theme';
 
 export interface WeekNavigatorProps {
   /** Ex.: "30 nov – 6 dez". `null` enquanto a semana não carregou. */
@@ -17,8 +17,6 @@ export interface WeekNavigatorProps {
   onNext: () => void;
 }
 
-const ICON_SIZE = 22;
-
 /** ‹ período da semana › — troca a semana do dashboard sem passar da atual. */
 export function WeekNavigator({
   rangeLabel,
@@ -32,7 +30,7 @@ export function WeekNavigator({
   return (
     <View style={styles.row}>
       <IconButton
-        icon={<ChevronLeft size={ICON_SIZE} color={colors.textMain} />}
+        icon={ChevronLeft}
         accessibilityLabel="Semana anterior"
         onPress={onPrevious}
         disabled={!canGoPrevious}
@@ -41,13 +39,13 @@ export function WeekNavigator({
         <Text variant="bodyStrong" align="center">
           {rangeLabel ?? '—'}
         </Text>
-        <Text variant="caption" color={isCurrentWeek ? 'primary' : 'textMuted'} align="center">
+        <Text variant="caption" color={isCurrentWeek ? 'primaryText' : 'textMuted'} align="center">
           {caption}
         </Text>
       </View>
       <View style={!canGoNext && styles.hidden}>
         <IconButton
-          icon={<ChevronRight size={ICON_SIZE} color={colors.textMain} />}
+          icon={ChevronRight}
           accessibilityLabel="Próxima semana"
           onPress={onNext}
           disabled={!canGoNext}

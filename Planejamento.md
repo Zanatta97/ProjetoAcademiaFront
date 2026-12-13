@@ -42,7 +42,7 @@ lista o contrato real, tirado dos DTOs da `Application`.
 
 ## Navegação
 
-Abas (`(tabs)`), navegação ativa só em azul (`primary`):
+Abas (`(tabs)`), navegação ativa só em azul (`primaryText`):
 
 | Aba | Conteúdo |
 |---|---|
@@ -156,7 +156,7 @@ ProjetoAcademiaFront/
     │       └── <enum>.ts      (enum da API com rótulo pt-BR: muscleGroups.ts, setTypes.ts)
     ├── components/
     │   └── ui/                (Button, Card, Text, Mono, Input, Screen, ScreenHeader, Banner,
-    │                           Badge, Chip, IconButton, LoadingState, ErrorState, EmptyState,
+    │                           Badge, Chip, IconBox, IconButton, LoadingState, ErrorState, EmptyState,
     │                           ProgressBar, TrendChart)
     ├── hooks/                 (hooks genéricos, sem dado da API: useDebouncedValue, useNow)
     ├── lib/
@@ -196,14 +196,56 @@ tela (src/app)  →  hook (features/*/queries.ts)  →  api (features/*/api.ts) 
 - `PascalCase`, um componente por arquivo, `export function`, props em `interface XxxProps`.
 - Nada de `any`. Retornos da API tipados por `types.ts`.
 - Estilo por `StyleSheet.create` no fim do arquivo, sempre com tokens de `@/theme`. Cor solta no
-  componente é proibida.
+  componente é proibida: hex e transparência (`withAlpha`) só existem dentro de `src/theme`.
 - Número de carga, repetição e tempo usa o componente `Mono` (JetBrains Mono, `tabular-nums`).
 - Cores semânticas (`success`, `warmup`, `failure`, `amber`, `pr`) só em feedback de treino.
 - Toque mínimo de 44×44, `accessibilityLabel` em botões só de ícone.
 
 ## Design system
 
-Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do planejamento geral.
+Tokens em `src/theme`, importados de `@/theme`. A estrutura visual é a do protótipo (ícones em caixas
+de tom suave, selos, bordas finas, campos mais escuros que o card, cor só onde informa). **As cores
+divergem do planejamento geral por decisão do usuário:** fundo preto em vez do grafite azulado,
+neutros sem azul e botões só com borda e texto. Onde os dois falarem de cor, vale este documento.
+
+### Cores (`colors.ts`)
+
+Só tema escuro, por enquanto. Cada token tem nome de função, para um tema claro trocar o valor sem
+mexer nas telas.
+
+| Token | Valor | Uso |
+|---|---|---|
+| `bg` | `#000000` | Fundo das telas |
+| `navBar` | `#0D0D0D` | Barra de abas |
+| `card` | `#121212` | Cards |
+| `inset` | `#0A0A0A` | Faixa rebaixada no card (cabeçalho das séries, rodapé, detalhe expandido) |
+| `elevated` | `#1F1F1F` | O que flutua: timer de descanso, indicador de recarga, popup |
+| `field` | `#0A0A0A` | Campo de texto |
+| `control` / `controlPressed` / `controlBorder` | `#1C1C1C` / `#2B2B2B` / `#3A3A3A` | Botão, chip e caixa neutra: fundo, pressionado e borda |
+| `track`, `switchThumb` | `#2E2E2E`, `#F5F5F5` | Trilho da barra de progresso e do interruptor; botão do interruptor |
+| `chartBarMuted` | `#6B6B6B` | Barras do gráfico que não são a de hoje |
+| `border` | `#262626` | Borda de card e divisória |
+| `textMain` / `textMuted` | `#F5F5F5` / `#A3A3A3` | Texto principal e secundário |
+| `onAccent` | `#0A0A0A` | Texto e ícone sobre `success` ou `amber` cheios |
+| `primary` / `primaryText` | `#0066FF` / `#4D94FF` | Borda, preenchimento e gráfico / texto e ícone azuis |
+| `amber`, `amberDeep` | `#F59E0B`, `#D97706` | Descanso rodando e recorde; fim do gradiente de recorde |
+| `success` | `#22C55E` | Série concluída, dia feito, descanso terminado, volume que subiu |
+| `warmup` | `#EAB308` | Aquecimento |
+| `failure` / `failureText` | `#EF4444` / `#F87171` | Drop e ação destrutiva: borda / texto e ícone |
+| `pr`, `biset` | `#3B82F6`, `#8B5CF6` | Reservados, sem uso hoje |
+
+- `primarySoft`/`primaryBorder` (e os pares de `amber`, `success`, `warmup`, `failure`) são a mesma
+  cor a 15% e 45%: fundo e borda de selos, caixas de ícone e estados.
+- `tones.ts` junta fundo, borda e conteúdo de cada tom (`neutral`, `muted`, `primary`, `amber`,
+  `success`, `warmup`, `failure`) e é a prop `tone` de `Badge` e `IconBox`.
+- Texto sempre com contraste ≥ 4,5:1 na superfície em que aparece. `primary` e `failure` não chegam a
+  isso nas superfícies de controle: para texto e ícone, use `primaryText` e `failureText`. Borda que
+  comunica estado e gráfico, ≥ 3:1.
+- Estados: **selecionado** tem borda `primary`, fundo `primarySoft` e texto `primaryText`;
+  **concluído** tem fundo `successSoft` na linha e `success` cheio no ✓ e no dia; **hoje** tem fundo
+  `primarySoft` com borda.
+
+### Medidas e componentes
 
 Imagens da marca em `assets/images`: `icon.png`, `android-icon-*.png` (adaptativo, com o desenho
 dentro do círculo seguro de 66/108), `splash-icon.png`, `notification-icon.png` (silhueta branca sem
@@ -213,13 +255,15 @@ preto (`#000000`).
 | Item | Valor |
 |---|---|
 | Espaçamento | múltiplos de 4: `xxs` 2, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `xxl` 32, `xxxl` 48 |
-| Raio | `sm` 8, `md` 12 (botão, campo), `lg` 16 (card), `pill` 999 (badge) |
+| Raio | `xs` 6 (selo), `sm` 8, `md` 12 (botão, campo), `lg` 16 (card), `pill` 999 (chip) |
 | Texto (Inter) | `display` 40, `title` 28, `heading` 18, `body` 15, `bodyStrong` 15, `caption` 13, `label` 11 em caixa alta |
 | Números (JetBrains Mono, `tabular-nums`) | `display` 56, `large` 28, `body` 15, `small` 13 |
 | Pesos | Inter 400/500/600/700, JetBrains Mono 500/700. No Android o peso vem do `fontFamily`, nunca do `fontWeight` |
-| Gradiente | 135° = `start {0,0}` → `end {1,1}` no `LinearGradient` |
-| Toque | mínimo 44×44; pressionado com opacidade 0,85; desabilitado 0,45 |
-| Botão | `primary` (gradiente azul), `secondary` (fundo `card` com borda), `danger` (`failure`, só ação destrutiva de treino) |
+| Gradiente | Só no card de recorde (`gradients.record`), a 135° = `start {0,0}` → `end {1,1}` |
+| Toque | mínimo 44×44; pressionado em `controlPressed` (botão, chip, controle) ou com opacidade 0,7 (linha e link); desabilitado com opacidade 0,45 |
+| Botão | Sempre fundo `control` com borda fina; a variante muda borda e conteúdo: `primary` (azul), `secondary` (neutro), `danger` (vermelho, só ação destrutiva de treino) |
+| Ícone em `Button`, `IconButton`, `IconBox`, `Badge` e `EmptyState` | Passe o componente (`icon={Play}`), não o elemento: tamanho e cor são do componente de UI |
+| `IconBox` | Caixa de tom suave com ícone ou número curto: posição do exercício, rótulo da série, atalhos, topo de tela |
 
 ## Estados de carregamento e erro
 
@@ -298,8 +342,8 @@ preto (`#000000`).
 - **Drop**: `dropTargetReps` traz as repetições de **todas as etapas**, incluindo a primeira; o app
   manda a primeira etapa também em `targetRepsMin` (a API exige > 0 em todo tipo) e
   `targetRepsMax: null`.
-- Cor do tipo de série: `WarmUp` em `warmup`, `Feeder` neutro (`textMuted`), `Working` em
-  `primary`, `Drop` em `failure`.
+- Tom do tipo de série (`setTypeTones`): `WarmUp` em `warmup`, `Feeder` apagado (`muted`), `Working`
+  neutro (`neutral`), `Drop` em `failure`.
 - Erros aninhados da API (`Exercises[0].PlannedSets[1].TargetRepsMax`) chegam ao campo via
   `applyNestedFieldErrors` (`utils/formErrors.ts`) e `resolveWorkoutFieldPath`
   (`features/workouts/logic/formPaths.ts`).
@@ -413,7 +457,7 @@ Segue o planejamento geral (guarda `restEndsAt`, não um contador). Específico 
 - Campos: a linha mostra o que foi digitado; sem isso, a série concluída; sem isso, a linha anterior
   do mesmo exercício (pré-preenchimento). Vírgula decimal, até 2 casas, até 9.999,99 kg; carga vazia
   conta como 0 kg (peso do corpo); repetições obrigatórias, até 999.
-- ✓ conclui (linha verde `success`) e dispara o descanso; tocar de novo desfaz. Editar uma série
+- ✓ conclui (linha em `successSoft`, ✓ em `success` cheio) e dispara o descanso; tocar de novo desfaz. Editar uma série
   concluída atualiza o registro, mantendo o horário de conclusão.
 - Finalizar exige ao menos uma série concluída e avisa quantas ficam de fora. O payload
   (`logic/payload.ts`) põe as séries em ordem de conclusão, garante `finishedAt > startedAt` e
@@ -453,8 +497,9 @@ Segue o planejamento geral (guarda `restEndsAt`, não um contador). Específico 
   `rest`), hoje, futuro, volume do dia (soma de `totalVolumeKg`) e as fichas de hoje
   (`plannedWorkoutIds` do dia × `weeklyWorkouts`).
 - Cores: feito em `success` (feedback de treino), planejado com borda `primary`, planejado que já
-  passou com a borda apagada, descanso neutro, hoje com fundo azul suave. Barras em `primary`; a de
-  hoje cheia, as outras com transparência.
+  passou com a borda apagada, descanso neutro, hoje com fundo e borda azuis suaves. Na semana
+  atual, a barra de hoje em `primary` e as outras neutras (`chartBarMuted`); em semana passada, todas
+  em `primary`.
 - "Treino de hoje" só aparece na semana atual e reusa o `WorkoutCard` da aba Treinos (Iniciar abre
   o treino ativo).
 - `features/progress`: `api.ts` (progresso de um exercício e de todos), `queries.ts`
