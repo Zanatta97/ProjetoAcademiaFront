@@ -36,6 +36,8 @@ export interface ButtonProps {
   /** Ícone à esquerda do rótulo, na cor do texto da variante. */
   icon?: LucideIcon;
   fullWidth?: boolean;
+  /** Linhas do rótulo antes de cortar. Padrão: 1. */
+  labelLines?: number;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
@@ -59,6 +61,7 @@ export function Button({
   disabled = false,
   icon: Icon,
   fullWidth = false,
+  labelLines = 1,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -91,7 +94,12 @@ export function Button({
       {/* O conteúdo fica no lugar (invisível) durante o loading para o botão não mudar de tamanho. */}
       <View style={[styles.content, loading && styles.hidden]}>
         {Icon && <Icon size={ICON_SIZE} color={colors[contentColor]} />}
-        <Text variant="bodyStrong" color={contentColor} numberOfLines={1}>
+        <Text
+          variant="bodyStrong"
+          color={contentColor}
+          numberOfLines={labelLines}
+          align={labelLines > 1 ? 'center' : undefined}
+        >
           {label}
         </Text>
       </View>

@@ -1,4 +1,4 @@
-import { Alert, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Archive, ArchiveRestore } from 'lucide-react-native';
 
@@ -22,6 +22,7 @@ import {
   useUpdateExerciseMutation,
 } from '@/features/exercises/queries';
 import type { ExerciseResponse } from '@/features/exercises/types';
+import { dialog } from '@/lib/dialog/dialog';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
 import { spacing } from '@/theme';
@@ -138,22 +139,20 @@ function OwnExerciseEditor({ exercise }: ExerciseViewProps) {
   const updateMutation = useUpdateExerciseMutation(exercise.id);
   const archiveMutation = useSetExerciseArchivedMutation(exercise.id);
 
-  const toggleArchived = () => {
+  const toggleArchived = async () => {
     const archiving = !exercise.isArchived;
-    Alert.alert(
-      archiving ? 'Arquivar exercício?' : 'Desarquivar exercício?',
-      archiving
+    const confirmed = await dialog.confirm({
+      title: archiving ? 'Arquivar exercício?' : 'Desarquivar exercício?',
+      message: archiving
         ? 'Ele deixa de aparecer no catálogo e na montagem de fichas. O histórico continua com o nome.'
         : 'Ele volta a aparecer no catálogo e na montagem de fichas.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: archiving ? 'Arquivar' : 'Desarquivar',
-          style: archiving ? 'destructive' : 'default',
-          onPress: () => archiveMutation.mutate(archiving),
-        },
-      ],
-    );
+      confirmLabel: archiving ? 'Arquivar' : 'Desarquivar',
+      destructive: archiving,
+      icon: archiving ? Archive : ArchiveRestore,
+    });
+    if (confirmed) {
+      archiveMutation.mutate(archiving);
+    }
   };
 
   return (
@@ -182,7 +181,7 @@ function OwnExerciseEditor({ exercise }: ExerciseViewProps) {
         label={exercise.isArchived ? 'Desarquivar' : 'Arquivar'}
         variant="secondary"
         icon={exercise.isArchived ? ArchiveRestore : Archive}
-        onPress={toggleArchived}
+        onPress={() => void toggleArchived()}
         loading={archiveMutation.isPending}
         disabled={updateMutation.isPending}
         fullWidth

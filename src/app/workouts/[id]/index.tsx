@@ -1,4 +1,4 @@
-import { Alert, RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Archive, ArchiveRestore, Pencil, Play } from 'lucide-react-native';
 
@@ -23,6 +23,7 @@ import {
   useWorkoutArchivedState,
   useWorkoutQuery,
 } from '@/features/workouts/queries';
+import { dialog } from '@/lib/dialog/dialog';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
 import { spacing, useColors } from '@/theme';
@@ -100,22 +101,20 @@ export default function WorkoutDetailScreen() {
   const days = parseDaysOfWeek(workout.daysOfWeek);
   const exercises = [...workout.exercises].sort((a, b) => a.order - b.order);
 
-  const toggleArchived = () => {
+  const toggleArchived = async () => {
     const archiving = !archived;
-    Alert.alert(
-      archiving ? 'Arquivar ficha?' : 'Desarquivar ficha?',
-      archiving
+    const confirmed = await dialog.confirm({
+      title: archiving ? 'Arquivar ficha?' : 'Desarquivar ficha?',
+      message: archiving
         ? 'Ela sai da lista e do planejamento da semana. Os treinos já feitos continuam no histórico.'
         : 'Ela volta para a lista e para o planejamento da semana.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: archiving ? 'Arquivar' : 'Desarquivar',
-          style: archiving ? 'destructive' : 'default',
-          onPress: () => archiveMutation.mutate(archiving),
-        },
-      ],
-    );
+      confirmLabel: archiving ? 'Arquivar' : 'Desarquivar',
+      destructive: archiving,
+      icon: archiving ? Archive : ArchiveRestore,
+    });
+    if (confirmed) {
+      archiveMutation.mutate(archiving);
+    }
   };
 
   return (
@@ -180,7 +179,7 @@ export default function WorkoutDetailScreen() {
         label={archived ? 'Desarquivar' : 'Arquivar'}
         variant="secondary"
         icon={archived ? ArchiveRestore : Archive}
-        onPress={toggleArchived}
+        onPress={() => void toggleArchived()}
         loading={archiveMutation.isPending}
         // Sem a lista de ativas não dá para saber o estado atual.
         disabled={archived === undefined}

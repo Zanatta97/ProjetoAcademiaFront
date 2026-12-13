@@ -2,14 +2,14 @@
  * Teste da tela de cardio. Fica fora de `src/app` porque o Expo Router trata todo arquivo daquela
  * pasta como rota.
  */
-import { Alert, type AlertButton } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import CardioScreen from '@/app/cardio';
 import * as repository from '@/features/cardio/repository';
 import { useActiveCardioStore } from '@/features/cardio/store';
 import type { ActiveCardio } from '@/features/cardio/types';
 import { syncPendingUploads } from '@/lib/sync/pendingQueue';
+import { pressDialogButton, renderWithDialog, resetDialogs } from '@/testing/dialog';
 
 const CLIENT_ID = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
 
@@ -47,6 +47,7 @@ jest.mock('expo-router', () => ({
 const syncMock = jest.mocked(syncPendingUploads);
 
 beforeEach(() => {
+  resetDialogs();
   mockDb.cardio = null;
   mockReplace.mockReset();
   mockPush.mockReset();
@@ -56,14 +57,6 @@ beforeEach(() => {
   jest.mocked(repository.discardActiveCardio).mockClear();
   useActiveCardioStore.setState({ status: 'idle', cardio: null, finished: null });
 });
-
-/** Toca no botão da confirmação (`Alert.alert`) com o texto dado. */
-async function confirmAlert(spy: jest.SpyInstance, buttonText: string) {
-  const buttons = spy.mock.calls.at(-1)?.[2] as AlertButton[];
-  await act(async () => {
-    buttons.find((button) => button.text === buttonText)?.onPress?.();
-  });
-}
 
 describe('CardioScreen', () => {
   it('iniciar grava o startedAt no aparelho e mostra o cronômetro', async () => {
@@ -94,7 +87,6 @@ describe('CardioScreen', () => {
   });
 
   it('finalizar enfileira, tenta enviar e mostra o resumo curto', async () => {
-    const alertSpy = jest.spyOn(Alert, 'alert');
     const startedAt = new Date(Date.now() - 30 * 60 * 1000).toISOString();
     mockDb.cardio = { clientId: CLIENT_ID, startedAt };
     syncMock.mockResolvedValueOnce({
@@ -104,10 +96,12 @@ describe('CardioScreen', () => {
       skipped: false,
     });
 
-    await render(<CardioScreen />);
+    await renderWithDialog(<CardioScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Finalizar cardio' }));
-    expect(alertSpy.mock.calls.at(-1)?.[0]).toBe('Finalizar cardio?');
-    await confirmAlert(alertSpy, 'Finalizar');
+    expect(screen.getByRole('header', { name: 'Finalizar cardio?' })).toBeOnTheScreen();
+    expect(screen.getByText('Duração: 30 min.')).toBeOnTheScreen();
+    expect(repository.finishActiveCardio).not.toHaveBeenCalled();
+    await pressDialogButton('Finalizar');
 
     expect(repository.finishActiveCardio).toHaveBeenCalledWith({
       clientId: CLIENT_ID,
@@ -120,11 +114,9 @@ describe('CardioScreen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar ao início' }));
     expect(mockReplace).toHaveBeenCalledWith('/');
-    alertSpy.mockRestore();
   });
 
   it('com rede, o resumo diz que sincronizou', async () => {
-    const alertSpy = jest.spyOn(Alert, 'alert');
     mockDb.cardio = {
       clientId: CLIENT_ID,
       startedAt: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
@@ -136,26 +128,37 @@ describe('CardioScreen', () => {
       skipped: false,
     });
 
-    await render(<CardioScreen />);
+    await renderWithDialog(<CardioScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Finalizar cardio' }));
-    await confirmAlert(alertSpy, 'Finalizar');
+    await pressDialogButton('Finalizar');
 
     expect(await screen.findByText('Sincronizado.')).toBeOnTheScreen();
-    alertSpy.mockRestore();
   });
 
   it('descartar pede confirmação, apaga e volta ao início', async () => {
-    const alertSpy = jest.spyOn(Alert, 'alert');
     mockDb.cardio = { clientId: CLIENT_ID, startedAt: new Date().toISOString() };
 
-    await render(<CardioScreen />);
+    await renderWithDialog(<CardioScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Descartar cardio' }));
-    await confirmAlert(alertSpy, 'Descartar');
+    expect(screen.getByRole('header', { name: 'Descartar cardio?' })).toBeOnTheScreen();
+    expect(repository.discardActiveCardio).not.toHaveBeenCalled();
+    await pressDialogButton('Descartar');
 
     expect(repository.discardActiveCardio).toHaveBeenCalled();
     expect(repository.finishActiveCardio).not.toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith('/');
-    alertSpy.mockRestore();
+  });
+
+  it('cancelar a confirmação mantém o cardio rodando', async () => {
+    mockDb.cardio = { clientId: CLIENT_ID, startedAt: new Date().toISOString() };
+
+    await renderWithDialog(<CardioScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Finalizar cardio' }));
+    await pressDialogButton('Continuar');
+
+    expect(repository.finishActiveCardio).not.toHaveBeenCalled();
+    expect(screen.queryByText('Finalizar cardio?')).not.toBeOnTheScreen();
+    expect(screen.getByText('Cardio em andamento')).toBeOnTheScreen();
   });
 
   it('o histórico abre a partir da tela', async () => {

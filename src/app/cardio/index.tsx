@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import {
   CircleCheck,
@@ -26,6 +26,7 @@ import {
 import { elapsedSeconds, formatCardioDuration, formatClock } from '@/features/cardio/logic/elapsed';
 import { finishCardioAndSync, useActiveCardioStore } from '@/features/cardio/store';
 import { useNow } from '@/hooks/useNow';
+import { dialog } from '@/lib/dialog/dialog';
 import { spacing } from '@/theme';
 import { formatTime } from '@/utils/dates';
 
@@ -178,26 +179,39 @@ export default function CardioScreen() {
     const outcome = await finishCardioAndSync();
     setBusy(false);
     if (!outcome.ok) {
-      Alert.alert('Não foi possível finalizar', outcome.errors.join('\n'));
+      void dialog.alert({
+        title: 'Não foi possível finalizar',
+        message: outcome.errors.join('\n'),
+      });
     }
   };
 
-  const confirmFinish = () => {
-    Alert.alert('Finalizar cardio?', `Duração: ${formatCardioDuration(elapsed)}.`, [
-      { text: 'Continuar', style: 'cancel' },
-      { text: 'Finalizar', style: 'destructive', onPress: () => void finish() },
-    ]);
+  const confirmFinish = async () => {
+    const confirmed = await dialog.confirm({
+      title: 'Finalizar cardio?',
+      message: `Duração: ${formatCardioDuration(elapsed)}.`,
+      cancelLabel: 'Continuar',
+      confirmLabel: 'Finalizar',
+      destructive: true,
+      icon: Square,
+    });
+    if (confirmed) {
+      await finish();
+    }
   };
 
-  const confirmDiscard = () => {
-    Alert.alert('Descartar cardio?', 'O tempo registrado será apagado e nada será enviado.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Descartar',
-        style: 'destructive',
-        onPress: () => void store.discard().then(() => router.replace('/')),
-      },
-    ]);
+  const confirmDiscard = async () => {
+    const confirmed = await dialog.confirm({
+      title: 'Descartar cardio?',
+      message: 'O tempo registrado será apagado e nada será enviado.',
+      confirmLabel: 'Descartar',
+      destructive: true,
+      icon: Trash2,
+    });
+    if (confirmed) {
+      await store.discard();
+      router.replace('/');
+    }
   };
 
   return (
@@ -222,7 +236,7 @@ export default function CardioScreen() {
           variant="danger"
           icon={Square}
           accessibilityLabel="Finalizar cardio"
-          onPress={confirmFinish}
+          onPress={() => void confirmFinish()}
           loading={busy}
           fullWidth
         />
@@ -231,7 +245,7 @@ export default function CardioScreen() {
           variant="secondary"
           icon={Trash2}
           accessibilityLabel="Descartar cardio"
-          onPress={confirmDiscard}
+          onPress={() => void confirmDiscard()}
           disabled={busy}
           fullWidth
         />

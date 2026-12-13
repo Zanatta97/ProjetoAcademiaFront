@@ -50,6 +50,8 @@ const dark = {
   inset: '#0A0A0A',
   /** O que flutua sobre a tela (timer de descanso, indicador de recarga, popup). */
   elevated: '#1F1F1F',
+  /** Véu que escurece a tela atrás do popup. */
+  scrim: withAlpha('#000000', 0.7),
 
   // Controles.
   /** Campo de texto: mais fundo que os botões. */
@@ -123,6 +125,7 @@ const light: Palette = {
   card: '#FFFFFF',
   inset: '#FAFAFA',
   elevated: '#FFFFFF',
+  scrim: withAlpha('#000000', 0.5),
 
   field: '#FFFFFF',
   control: '#F0F0F0',

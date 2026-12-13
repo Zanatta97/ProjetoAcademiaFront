@@ -1,15 +1,9 @@
 import { useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  KeyboardAvoidingView,
-  RefreshControl,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { FlatList, KeyboardAvoidingView, RefreshControl, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Trash2 } from 'lucide-react-native';
 
 import {
   Banner,
@@ -37,6 +31,7 @@ import {
   type WeightEntryFormValues,
 } from '@/features/weight/schemas';
 import type { WeightEntryResponse } from '@/features/weight/types';
+import { dialog } from '@/lib/dialog/dialog';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
 import { spacing, useColors } from '@/theme';
@@ -54,19 +49,17 @@ export default function WeightScreen() {
   const entries = weightQuery.data?.pages.flatMap((page) => page.data.items) ?? [];
   const offlineNotice = getOfflineNotice(weightQuery.data?.pages.find((page) => page.fromCache));
 
-  const confirmDelete = (entry: WeightEntryResponse) => {
-    Alert.alert(
-      'Apagar registro?',
-      `O peso de ${formatWeight(entry.weight)} em ${formatDate(entry.entryDate)} será apagado. O IMC passa a usar o registro mais recente que sobrar.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Apagar',
-          style: 'destructive',
-          onPress: () => deleteMutation.mutate(entry.id),
-        },
-      ],
-    );
+  const confirmDelete = async (entry: WeightEntryResponse) => {
+    const confirmed = await dialog.confirm({
+      title: 'Apagar registro?',
+      message: `O peso de ${formatWeight(entry.weight)} em ${formatDate(entry.entryDate)} será apagado. O IMC passa a usar o registro mais recente que sobrar.`,
+      confirmLabel: 'Apagar',
+      destructive: true,
+      icon: Trash2,
+    });
+    if (confirmed) {
+      deleteMutation.mutate(entry.id);
+    }
   };
 
   const renderEmpty = () => {
@@ -105,7 +98,7 @@ export default function WeightScreen() {
               entryDate={item.entryDate}
               weightKg={item.weight}
               previousWeightKg={entries[index + 1]?.weight}
-              onDelete={() => confirmDelete(item)}
+              onDelete={() => void confirmDelete(item)}
               deleteDisabled={deleteMutation.isPending}
             />
           )}
