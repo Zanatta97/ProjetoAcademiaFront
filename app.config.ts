@@ -14,12 +14,14 @@ const appVariant =
   process.env.APP_VARIANT ?? (process.env.NODE_ENV === 'production' ? 'production' : 'development');
 const isDevelopment = appVariant === 'development';
 
-// Cor de fundo nativa (splash e ícone adaptativo). Espelha `colors.bg` de `src/theme/colors.ts`.
-const BACKGROUND_COLOR = '#0F1016';
+// Cor de fundo nativa (splash, ícone adaptativo e janela do app). É o preto do fundo do logo.
+const BACKGROUND_COLOR = '#000000';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'Projeto Academia',
+  // Só o nome visível é Fullset. `slug`, `scheme` e `android.package` ficam como estão: trocar o
+  // package instalaria outro app ao lado e perderia os dados locais.
+  name: 'Fullset',
   slug: 'projeto-academia',
   version: '1.0.0',
   orientation: 'portrait',
@@ -49,9 +51,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-notifications',
       {
         // Copiado para res/raw: é o som do canal `rest-timer` (src/lib/notifications).
-        sounds: ['./assets/sounds/rest-end.wav'],
-        // Ícone pequeno da barra de status: precisa ser monocromático. Cor = `colors.primary`.
-        icon: './assets/images/android-icon-monochrome.png',
+        sounds: ['./assets/sounds/rest_end.wav'],
+        // Ícone pequeno da barra de status: precisa ser monocromático. Arquivo próprio porque a
+        // margem do ícone adaptativo deixaria o desenho ilegível em 24dp. Cor = `colors.primary`.
+        icon: './assets/images/notification-icon.png',
         color: '#0066FF',
       },
     ],
@@ -69,7 +72,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         backgroundColor: BACKGROUND_COLOR,
         image: './assets/images/splash-icon.png',
-        imageWidth: 76,
+        // O Android 12+ recorta a splash num círculo de 192dp; o logo inteiro cabe com folga.
+        imageWidth: 180,
       },
     ],
     [

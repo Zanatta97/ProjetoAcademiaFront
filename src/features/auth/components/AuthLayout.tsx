@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Dumbbell } from 'lucide-react-native';
+import {
+  Image,
+  KeyboardAvoidingView,
+  StyleSheet,
+  View,
+  type ImageSourcePropType,
+} from 'react-native';
 
 import { Screen, Text } from '@/components/ui';
-import { colors, gradientDirection, gradients, radius, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 export interface AuthLayoutProps {
   title: string;
@@ -15,7 +19,8 @@ export interface AuthLayoutProps {
   footer: ReactNode;
 }
 
-const BRAND_SIZE = 48;
+const LOGO: ImageSourcePropType = require('../../../../assets/images/logo.png');
+const LOGO_SIZE = 56;
 
 /** Moldura das telas de login e cadastro: marca, título, formulário e rodapé. */
 export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProps) {
@@ -23,14 +28,11 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
     <KeyboardAvoidingView behavior="padding" style={styles.flex}>
       <Screen scrollable edges={['top', 'bottom']} contentStyle={styles.content}>
         <View style={styles.header}>
-          <LinearGradient
-            colors={gradients.primary}
-            start={gradientDirection.start}
-            end={gradientDirection.end}
-            style={styles.brand}
-          >
-            <Dumbbell size={24} color={colors.textMain} strokeWidth={2.25} />
-          </LinearGradient>
+          <View style={styles.brand}>
+            {/* Decorativo: o nome ao lado já identifica o app para o leitor de tela. */}
+            <Image source={LOGO} style={styles.logo} resizeMode="contain" accessible={false} />
+            <Text variant="heading">Fullset</Text>
+          </View>
           <View style={styles.titles}>
             <Text variant="title" accessibilityRole="header">
               {title}
@@ -60,11 +62,13 @@ const styles = StyleSheet.create({
     gap: spacing.xl,
   },
   brand: {
-    width: BRAND_SIZE,
-    height: BRAND_SIZE,
-    borderRadius: radius.md,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  logo: {
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
   },
   titles: {
     gap: spacing.xs,
