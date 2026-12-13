@@ -1,4 +1,4 @@
-# Planejamento do Frontend — Projeto Academia
+# Planejamento do Frontend — Fullset (Projeto Academia)
 
 > Atualizado em 2026-12-05 (treino ativo, timer de descanso, fila de envio e cardio)
 
@@ -13,6 +13,7 @@ lista o contrato real, tirado dos DTOs da `Application`.
 
 | Assunto | Escolha | Por quê |
 |---|---|---|
+| Nome do produto | **Fullset** (`name` no `app.config.ts` e tela de login) | Repositórios, `slug`, `scheme` e `android.package` continuam como Projeto Academia: trocar o package instalaria outro app ao lado e perderia os dados locais |
 | SDK | Expo SDK 58, TypeScript estrito, development build | Definido no planejamento geral |
 | Rotas | Expo Router, com rotas em `src/app` | Definido no planejamento geral |
 | Dados da API | TanStack Query | Resolve loading, erro, retry e invalidação sem código próprio |
@@ -98,7 +99,7 @@ ProjetoAcademiaFront/
 ├── .prettierrc
 ├── jest.config.js
 ├── tsconfig.json              (strict, alias @/* → src/*)
-├── assets/                    (ícone, splash, sounds/rest_end.wav)
+├── assets/                    (images: ícones, splash e logo; sounds/rest_end.wav)
 └── src/
     ├── app/                   (rotas do Expo Router — só composição de tela)
     │   ├── _layout.tsx        (providers: fontes, SQLite, QueryClient, guarda de auth)
@@ -191,6 +192,11 @@ tela (src/app)  →  hook (features/*/queries.ts)  →  api (features/*/api.ts) 
 ## Design system
 
 Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do planejamento geral.
+
+Imagens da marca em `assets/images`: `icon.png`, `android-icon-*.png` (adaptativo, com o desenho
+dentro do círculo seguro de 66/108), `splash-icon.png`, `notification-icon.png` (silhueta branca sem
+margem, legível em 24dp) e `logo.png` (transparente, para usar dentro do app). O fundo nativo é
+preto (`#000000`).
 
 | Item | Valor |
 |---|---|

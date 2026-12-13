@@ -1,7 +1,10 @@
-# ProjetoAcademia — App
+# Fullset — App
 
-App mobile do Projeto Academia: o usuário cadastra fichas de treino, registra série a série com
-timer de descanso e acompanha o progresso por treino, exercício, semana e cardio.
+App mobile de treino: o usuário cadastra fichas, registra série a série com timer de descanso e
+acompanha o progresso por treino, exercício, semana e cardio.
+
+**Fullset** é o nome do produto. Os repositórios e os identificadores técnicos (`slug`, `scheme` e
+`android.package`) continuam como Projeto Academia.
 
 Domínio, stack e convenções estão no
 [`Planejamento.md`](https://github.com/Zanatta97/ProjetoAcademia/blob/main/Planejamento.md) do repo
