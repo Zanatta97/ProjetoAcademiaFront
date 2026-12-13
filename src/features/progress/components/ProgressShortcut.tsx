@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 
 import { IconBox, Text } from '@/components/ui';
-import { colors, opacity, spacing, touchTarget } from '@/theme';
+import { opacity, spacing, touchTarget, useColors } from '@/theme';
 
 export interface ProgressShortcutProps {
   icon: LucideIcon;
@@ -13,6 +13,8 @@ export interface ProgressShortcutProps {
 
 /** Atalho da aba Progresso (histórico de treinos, peso e IMC, cardio). */
 export function ProgressShortcut({ icon, title, description, onPress }: ProgressShortcutProps) {
+  const colors = useColors();
+
   return (
     <Pressable
       accessibilityRole="button"

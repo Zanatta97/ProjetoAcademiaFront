@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 
-import { colors } from '@/theme';
+import { notificationColor } from '@/theme';
 
 import { playRestEndFeedback } from './restFeedback';
 
@@ -47,7 +47,7 @@ function ensureChannel(): Promise<void> {
     vibrationPattern: VIBRATION_PATTERN,
     enableVibrate: true,
     lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
-    lightColor: colors.success,
+    lightColor: notificationColor,
   }).then(
     () => undefined,
     () => {
@@ -139,7 +139,7 @@ export async function scheduleRestEnd(at: Date): Promise<string | null> {
         sound: REST_END_SOUND,
         vibrate: VIBRATION_PATTERN,
         priority: Notifications.AndroidNotificationPriority.HIGH,
-        color: colors.success,
+        color: notificationColor,
         data: { kind: REST_END_KIND },
       },
       trigger: {

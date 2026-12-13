@@ -30,11 +30,12 @@ import type { ExerciseResponse } from '@/features/exercises/types';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
 export default function ExercisesScreen() {
+  const colors = useColors();
   const { select } = useLocalSearchParams<{ select?: string }>();
   // Modo seletor: quem abriu registrou o callback no `selectionStore` antes de navegar.
   const selectMode = select === '1';

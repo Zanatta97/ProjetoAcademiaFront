@@ -30,3 +30,9 @@ export const opacity = {
   pressed: 0.7,
   disabled: 0.45,
 } as const;
+
+/** Direção do gradiente de recorde: 135°. */
+export const gradientDirection = {
+  start: { x: 0, y: 0 },
+  end: { x: 1, y: 1 },
+} as const;

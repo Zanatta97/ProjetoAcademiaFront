@@ -28,7 +28,7 @@ import {
 import { useExerciseProgressQuery } from '@/features/progress/queries';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 import { formatDate } from '@/utils/dates';
 import { formatDecimal, formatWeight } from '@/utils/format';
 
@@ -37,6 +37,8 @@ const pickParam = (value: string | string[] | undefined): string | undefined =>
 
 /** Evolução de um exercício: período, gráfico da melhor carga por dia, recordes e registros. */
 export default function ExerciseProgressScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ id: string; name?: string; period?: string }>();
   const exerciseId = Number(pickParam(params.id));
   const initialPeriod = pickParam(params.period);
@@ -178,41 +180,42 @@ export default function ExerciseProgressScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: {
-    gap: spacing.lg,
-    paddingTop: spacing.sm,
-  },
-  sections: {
-    gap: spacing.lg,
-  },
-  summary: {
-    flexDirection: 'row',
-    gap: spacing.lg,
-  },
-  stat: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  statSmall: {
-    gap: spacing.xxs,
-    alignItems: 'flex-end',
-  },
-  chartCard: {
-    gap: spacing.md,
-  },
-  legend: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  legendDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.amber,
-  },
-  legendText: {
-    flex: 1,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    content: {
+      gap: spacing.lg,
+      paddingTop: spacing.sm,
+    },
+    sections: {
+      gap: spacing.lg,
+    },
+    summary: {
+      flexDirection: 'row',
+      gap: spacing.lg,
+    },
+    stat: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+    statSmall: {
+      gap: spacing.xxs,
+      alignItems: 'flex-end',
+    },
+    chartCard: {
+      gap: spacing.md,
+    },
+    legend: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    legendDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: colors.amber,
+    },
+    legendText: {
+      flex: 1,
+    },
+  });

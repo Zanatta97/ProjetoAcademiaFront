@@ -27,6 +27,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'projetoacademia',
+  // Estilo nativo só até o JavaScript carregar: é o padrão do app e combina com a splash preta. Daí em
+  // diante quem manda é o modo salvo (`src/theme/useSystemTheme.ts`). Não é `automatic` porque o app
+  // não segue o modo do sistema.
   userInterfaceStyle: 'dark',
   backgroundColor: BACKGROUND_COLOR,
   android: {

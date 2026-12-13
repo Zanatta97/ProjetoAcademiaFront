@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react-native';
 
 import { Mono } from '@/components/ui/Mono';
 import { Text } from '@/components/ui/Text';
-import { colors, radius, spacing, tones, type Tone } from '@/theme';
+import { radius, spacing, tones, useColors, type Tone } from '@/theme';
 
 export interface BadgeProps {
   label: string;
@@ -19,6 +19,7 @@ export interface BadgeProps {
 
 /** Selo curto (ex.: "Global", "Arquivado", "2 recordes"). */
 export function Badge({ label, tone = 'muted', icon: Icon, mono = false }: BadgeProps) {
+  const colors = useColors();
   const { surface, border, content } = tones[tone];
 
   return (

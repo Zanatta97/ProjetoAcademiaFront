@@ -16,10 +16,11 @@ import { useCardioSessionsQuery } from '@/features/cardio/queries';
 import type { CardioSessionResponse } from '@/features/cardio/types';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 /** Histórico de cardio, paginado ("Carregar mais"). Cardios pendentes de envio ainda não aparecem. */
 export default function CardioHistoryScreen() {
+  const colors = useColors();
   const cardioQuery = useCardioSessionsQuery();
 
   const sessions = cardioQuery.data?.pages.flatMap((page) => page.data.items) ?? [];

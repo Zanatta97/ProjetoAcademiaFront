@@ -1,11 +1,13 @@
 import { Tabs } from 'expo-router';
 import { ChartLine, Dumbbell, House, User } from 'lucide-react-native';
 
-import { colors, fontFamily, fontSize } from '@/theme';
+import { fontFamily, fontSize, useColors } from '@/theme';
 
 const ICON_SIZE = 22;
 
 export default function TabsLayout() {
+  const colors = useColors();
+
   return (
     <Tabs
       screenOptions={{

@@ -41,7 +41,7 @@ import {
   usePendingUploads,
   type ProcessResult,
 } from '@/lib/sync/pendingQueue';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 import { getDeviceTimeZone } from '@/utils/dates';
 
 const KIND_LABELS = { workout: 'Treino', cardio: 'Cardio' } as const;
@@ -76,6 +76,7 @@ const startWorkout = (id: number) =>
  * abaixo, o dashboard da semana (navegável para trás, sem passar da atual) e o treino de hoje.
  */
 export default function HomeScreen() {
+  const colors = useColors();
   const queryClient = useQueryClient();
   const session = useActiveSessionStore((state) => state.session);
   const cardio = useActiveCardioStore((state) => state.cardio);

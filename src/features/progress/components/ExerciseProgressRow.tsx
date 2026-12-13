@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 
 import { Badge, Mono, Text } from '@/components/ui';
-import { colors, opacity, spacing, touchTarget } from '@/theme';
+import { opacity, spacing, touchTarget, useColors, useThemedStyles, type Palette } from '@/theme';
 import { formatWeight } from '@/utils/format';
 
 import type { ExerciseProgressSummary } from '../logic/exerciseList';
@@ -18,6 +18,8 @@ const describeCount = (count: number): string =>
 
 /** Exercício na aba Progresso: nome, melhor carga do período e número de registros. */
 export function ExerciseProgressRow({ item, onPress }: ExerciseProgressRowProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const best = `${formatWeight(item.bestWeightKg)} × ${item.bestReps}`;
 
   return (
@@ -51,33 +53,34 @@ export function ExerciseProgressRow({ item, onPress }: ExerciseProgressRowProps)
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: touchTarget + spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth * 2,
-    borderBottomColor: colors.border,
-  },
-  texts: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  name: {
-    flexShrink: 1,
-  },
-  best: {
-    alignItems: 'flex-end',
-    gap: spacing.xxs,
-  },
-  pressed: {
-    opacity: opacity.pressed,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      minHeight: touchTarget + spacing.lg,
+      paddingVertical: spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth * 2,
+      borderBottomColor: colors.border,
+    },
+    texts: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+    titleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    name: {
+      flexShrink: 1,
+    },
+    best: {
+      alignItems: 'flex-end',
+      gap: spacing.xxs,
+    },
+    pressed: {
+      opacity: opacity.pressed,
+    },
+  });

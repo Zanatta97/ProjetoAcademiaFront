@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Play } from 'lucide-react-native';
 
 import { Badge, Button, Text } from '@/components/ui';
-import { colors, opacity, radius, spacing } from '@/theme';
+import { opacity, radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 import { describeDays, parseDaysOfWeek, type DayOfWeek } from '../logic/daysOfWeek';
 import type { WorkoutSummaryResponse } from '../types';
@@ -29,6 +29,7 @@ export function WorkoutCard({
   onPress,
   onStart,
 }: WorkoutCardProps) {
+  const styles = useThemedStyles(createStyles);
   const days = parseDaysOfWeek(workout.daysOfWeek);
   const plannedToday = days.includes(today);
 
@@ -76,36 +77,37 @@ export function WorkoutCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.card,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
-  },
-  today: {
-    borderColor: colors.primary,
-  },
-  body: {
-    flex: 1,
-    gap: spacing.sm,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  title: {
-    flexShrink: 1,
-  },
-  pressed: {
-    opacity: opacity.pressed,
-  },
-  start: {
-    paddingHorizontal: spacing.lg,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      padding: spacing.lg,
+      borderRadius: radius.lg,
+      backgroundColor: colors.card,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: colors.border,
+    },
+    today: {
+      borderColor: colors.primary,
+    },
+    body: {
+      flex: 1,
+      gap: spacing.sm,
+    },
+    titleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    title: {
+      flexShrink: 1,
+    },
+    pressed: {
+      opacity: opacity.pressed,
+    },
+    start: {
+      paddingHorizontal: spacing.lg,
+    },
+  });

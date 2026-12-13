@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Card, Mono, ProgressBar, Text } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { spacing, useThemedStyles, type Palette } from '@/theme';
 import { formatWeight } from '@/utils/format';
 
 import {
@@ -33,6 +33,7 @@ export function WeekSummaryCard({
   cardioGoalMinutes,
   activeTimeSeconds,
 }: WeekSummaryCardProps) {
+  const styles = useThemedStyles(createStyles);
   const workouts = workoutProgress(workoutsCompleted, workoutsPlanned);
   const cardio = cardioProgress(cardioMinutes, cardioGoalMinutes);
   const change = volumeChange(volumeKg, previousVolumeKg);
@@ -99,7 +100,7 @@ export function WeekSummaryCard({
           <Mono variant="large" adjustsFontSizeToFit numberOfLines={1}>
             {formatWeight(volumeKg)}
           </Mono>
-          <Text variant="caption" color={change.trend === 'up' ? 'success' : 'textMuted'}>
+          <Text variant="caption" color={change.trend === 'up' ? 'successText' : 'textMuted'}>
             {describeVolumeChange(change)}
           </Text>
         </View>
@@ -120,31 +121,32 @@ export function WeekSummaryCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.lg,
-  },
-  block: {
-    gap: spacing.sm,
-  },
-  line: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  name: {
-    flex: 1,
-  },
-  stats: {
-    flexDirection: 'row',
-    gap: spacing.lg,
-  },
-  stat: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  divider: {
-    width: StyleSheet.hairlineWidth * 2,
-    backgroundColor: colors.border,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      gap: spacing.lg,
+    },
+    block: {
+      gap: spacing.sm,
+    },
+    line: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    name: {
+      flex: 1,
+    },
+    stats: {
+      flexDirection: 'row',
+      gap: spacing.lg,
+    },
+    stat: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+    divider: {
+      width: StyleSheet.hairlineWidth * 2,
+      backgroundColor: colors.border,
+    },
+  });

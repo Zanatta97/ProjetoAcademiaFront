@@ -37,7 +37,7 @@ import {
   requestExactAlarms,
   setRestAlertHandledByScreen,
 } from '@/lib/notifications';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 /** Só toca o bipe se o fim do descanso acabou de acontecer (não ao reabrir o app bem depois). */
 const REST_END_SOUND_WINDOW_MS = 3000;
@@ -50,6 +50,7 @@ const showAlert = (title: string, message: string) => Alert.alert(title, message
  * cache e tudo grava no aparelho até finalizar.
  */
 export default function ActiveSessionScreen() {
+  const colors = useColors();
   useKeepAwake();
 
   const { workoutId: workoutIdParam } = useLocalSearchParams<{ workoutId?: string }>();

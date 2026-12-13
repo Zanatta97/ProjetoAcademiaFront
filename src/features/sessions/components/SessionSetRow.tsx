@@ -4,7 +4,17 @@ import { Check, X } from 'lucide-react-native';
 import { IconBox, Text } from '@/components/ui';
 import { SetTypeTag } from '@/features/workouts/components/SetTypeTag';
 import { getSetTypeTone } from '@/features/workouts/setTypes';
-import { colors, fontFamily, fontSize, opacity, radius, spacing, touchTarget } from '@/theme';
+import {
+  fontFamily,
+  fontSize,
+  opacity,
+  radius,
+  spacing,
+  touchTarget,
+  useColors,
+  useThemedStyles,
+  type Palette,
+} from '@/theme';
 
 import type { SessionRow } from '../logic/sessionRows';
 
@@ -42,6 +52,8 @@ export function SessionSetRow({
   onToggleComplete,
   onRemove,
 }: SessionSetRowProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const name = `${exerciseName}, série ${row.label}`;
 
   return (
@@ -134,73 +146,74 @@ export function SessionSetRow({
 
 const INPUT_HEIGHT = touchTarget;
 
-const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    gap: spacing.xs,
-  },
-  completed: {
-    backgroundColor: colors.successSoft,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  info: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  input: {
-    height: INPUT_HEIGHT,
-    borderRadius: radius.sm,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.controlBorder,
-    backgroundColor: colors.field,
-    color: colors.textMain,
-    fontFamily: fontFamily.monoBold,
-    fontSize: fontSize.md,
-    textAlign: 'center',
-    paddingHorizontal: spacing.xs,
-    fontVariant: ['tabular-nums'],
-  },
-  weightInput: {
-    width: SET_ROW_COLUMNS.weight,
-  },
-  repsInput: {
-    width: SET_ROW_COLUMNS.reps,
-  },
-  inputCompleted: {
-    borderColor: colors.successBorder,
-  },
-  check: {
-    width: SET_ROW_COLUMNS.check,
-    height: touchTarget,
-    borderRadius: radius.sm,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.controlBorder,
-    backgroundColor: colors.field,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkDone: {
-    backgroundColor: colors.success,
-    borderColor: colors.success,
-  },
-  pressed: {
-    opacity: opacity.pressed,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: SET_ROW_COLUMNS.label + spacing.sm,
-  },
-  remove: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
-    minHeight: 24,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      gap: spacing.xs,
+    },
+    completed: {
+      backgroundColor: colors.successSoft,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    info: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+    input: {
+      height: INPUT_HEIGHT,
+      borderRadius: radius.sm,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: colors.controlBorder,
+      backgroundColor: colors.field,
+      color: colors.textMain,
+      fontFamily: fontFamily.monoBold,
+      fontSize: fontSize.md,
+      textAlign: 'center',
+      paddingHorizontal: spacing.xs,
+      fontVariant: ['tabular-nums'],
+    },
+    weightInput: {
+      width: SET_ROW_COLUMNS.weight,
+    },
+    repsInput: {
+      width: SET_ROW_COLUMNS.reps,
+    },
+    inputCompleted: {
+      borderColor: colors.successBorder,
+    },
+    check: {
+      width: SET_ROW_COLUMNS.check,
+      height: touchTarget,
+      borderRadius: radius.sm,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: colors.controlBorder,
+      backgroundColor: colors.field,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    checkDone: {
+      backgroundColor: colors.success,
+      borderColor: colors.success,
+    },
+    pressed: {
+      opacity: opacity.pressed,
+    },
+    footer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingLeft: SET_ROW_COLUMNS.label + spacing.sm,
+    },
+    remove: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xxs,
+      minHeight: 24,
+    },
+  });

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Card, IconBox, Mono, Text } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { spacing, useThemedStyles, type Palette } from '@/theme';
 
 import { describePlannedSet, formatRest } from '../logic/plannedSets';
 import type { WorkoutExerciseResponse } from '../types';
@@ -15,6 +15,7 @@ export interface WorkoutExerciseDetailProps {
 
 /** Exercício no detalhe da ficha: nome, descanso e séries planejadas descritas. Só leitura. */
 export function WorkoutExerciseDetail({ exercise, position }: WorkoutExerciseDetailProps) {
+  const styles = useThemedStyles(createStyles);
   const sets = [...exercise.plannedSets].sort((a, b) => a.order - b.order);
 
   return (
@@ -50,30 +51,31 @@ export function WorkoutExerciseDetail({ exercise, position }: WorkoutExerciseDet
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.sm,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  name: {
-    flex: 1,
-  },
-  sets: {
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    borderTopColor: colors.border,
-  },
-  setRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  description: {
-    flex: 1,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      gap: spacing.sm,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    name: {
+      flex: 1,
+    },
+    sets: {
+      gap: spacing.sm,
+      paddingTop: spacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth * 2,
+      borderTopColor: colors.border,
+    },
+    setRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    description: {
+      flex: 1,
+    },
+  });

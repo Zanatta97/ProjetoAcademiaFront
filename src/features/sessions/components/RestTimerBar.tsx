@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { CircleCheck, Timer } from 'lucide-react-native';
 
 import { IconBox, Mono, Text } from '@/components/ui';
-import { colors, radius, spacing, touchTarget } from '@/theme';
+import { radius, spacing, touchTarget, useColors, useThemedStyles, type Palette } from '@/theme';
 import { formatDuration } from '@/utils/format';
 
 export interface RestTimerBarProps {
@@ -25,6 +25,9 @@ interface ControlProps {
 }
 
 function Control({ label, accessibilityLabel, onPress, emphasis }: ControlProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -37,7 +40,7 @@ function Control({ label, accessibilityLabel, onPress, emphasis }: ControlProps)
       ]}
     >
       {emphasis ? (
-        <Text variant="bodyStrong" color={emphasis}>
+        <Text variant="bodyStrong" color={`${emphasis}Text`}>
           {label}
         </Text>
       ) : (
@@ -60,6 +63,8 @@ export function RestTimerBar({
   onSkip,
   onDismiss,
 }: RestTimerBarProps) {
+  const styles = useThemedStyles(createStyles);
+
   if (finished) {
     return (
       <View
@@ -71,7 +76,7 @@ export function RestTimerBar({
       >
         <IconBox icon={CircleCheck} tone="success" />
         <View style={styles.texts}>
-          <Text variant="bodyStrong" color="success">
+          <Text variant="bodyStrong" color="successText">
             Descanso terminado
           </Text>
           <Text variant="caption" color="textMain">
@@ -96,10 +101,10 @@ export function RestTimerBar({
         accessible
         accessibilityLabel={`Descanso: faltam ${formatDuration(remainingSeconds)}`}
       >
-        <Text variant="label" color="amber">
+        <Text variant="label" color="amberText">
           Descanso
         </Text>
-        <Mono variant="large" color="amber">
+        <Mono variant="large" color="amberText">
           {formatDuration(remainingSeconds)}
         </Mono>
       </View>
@@ -125,43 +130,44 @@ export function RestTimerBar({
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-  },
-  running: {
-    backgroundColor: colors.elevated,
-    borderColor: colors.amberBorder,
-  },
-  finished: {
-    backgroundColor: colors.successSoft,
-    borderColor: colors.success,
-  },
-  texts: {
-    flex: 1,
-  },
-  controls: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  control: {
-    minWidth: touchTarget,
-    height: touchTarget,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.controlBorder,
-    backgroundColor: colors.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: {
-    backgroundColor: colors.controlPressed,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    bar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      borderRadius: radius.lg,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+    },
+    running: {
+      backgroundColor: colors.elevated,
+      borderColor: colors.amberBorder,
+    },
+    finished: {
+      backgroundColor: colors.successSoft,
+      borderColor: colors.success,
+    },
+    texts: {
+      flex: 1,
+    },
+    controls: {
+      flexDirection: 'row',
+      gap: spacing.xs,
+    },
+    control: {
+      minWidth: touchTarget,
+      height: touchTarget,
+      paddingHorizontal: spacing.sm,
+      borderRadius: radius.sm,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: colors.controlBorder,
+      backgroundColor: colors.control,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pressed: {
+      backgroundColor: colors.controlPressed,
+    },
+  });

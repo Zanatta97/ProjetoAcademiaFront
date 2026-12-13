@@ -9,7 +9,16 @@ import {
 import type { LucideIcon } from 'lucide-react-native';
 
 import { Text } from '@/components/ui/Text';
-import { colors, opacity, radius, spacing, touchTarget, type ColorToken } from '@/theme';
+import {
+  opacity,
+  radius,
+  spacing,
+  touchTarget,
+  useColors,
+  useThemedStyles,
+  type Palette,
+  type TextColorToken,
+} from '@/theme';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
@@ -36,7 +45,7 @@ export interface ButtonProps {
 const ICON_SIZE = 18;
 
 /** Cor do rótulo, do ícone e do indicador de loading. */
-const CONTENT_COLORS: Record<ButtonVariant, ColorToken> = {
+const CONTENT_COLORS: Record<ButtonVariant, TextColorToken> = {
   primary: 'primaryText',
   secondary: 'textMain',
   danger: 'failureText',
@@ -55,6 +64,9 @@ export function Button({
   testID,
   style,
 }: ButtonProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const variantStyles = useThemedStyles(createVariantStyles);
   const isBlocked = disabled || loading;
   const contentColor = CONTENT_COLORS[variant];
 
@@ -94,45 +106,47 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    minHeight: touchTarget + spacing.xs,
-    minWidth: touchTarget,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.control,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-  },
-  fullWidth: {
-    alignSelf: 'stretch',
-  },
-  content: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  hidden: {
-    opacity: 0,
-  },
-  pressed: {
-    backgroundColor: colors.controlPressed,
-  },
-  disabled: {
-    opacity: opacity.disabled,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    base: {
+      minHeight: touchTarget + spacing.xs,
+      minWidth: touchTarget,
+      paddingHorizontal: spacing.xl,
+      borderRadius: radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.control,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+    },
+    fullWidth: {
+      alignSelf: 'stretch',
+    },
+    content: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+    },
+    hidden: {
+      opacity: 0,
+    },
+    pressed: {
+      backgroundColor: colors.controlPressed,
+    },
+    disabled: {
+      opacity: opacity.disabled,
+    },
+  });
 
-const variantStyles = StyleSheet.create({
-  primary: {
-    borderColor: colors.primary,
-  },
-  secondary: {
-    borderColor: colors.controlBorder,
-  },
-  danger: {
-    borderColor: colors.failure,
-  },
-});
+const createVariantStyles = (colors: Palette) =>
+  StyleSheet.create({
+    primary: {
+      borderColor: colors.primary,
+    },
+    secondary: {
+      borderColor: colors.controlBorder,
+    },
+    danger: {
+      borderColor: colors.failure,
+    },
+  });

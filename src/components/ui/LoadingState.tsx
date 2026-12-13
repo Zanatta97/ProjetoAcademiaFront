@@ -1,7 +1,7 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 export interface LoadingStateProps {
   /** Texto opcional abaixo do indicador. */
@@ -10,6 +10,8 @@ export interface LoadingStateProps {
 
 /** Primeira carga de uma tela: indicador centralizado. */
 export function LoadingState({ message }: LoadingStateProps) {
+  const colors = useColors();
+
   return (
     <View
       style={styles.container}

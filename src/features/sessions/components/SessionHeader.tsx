@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Clock, Dumbbell, ListChecks, type LucideIcon } from 'lucide-react-native';
 
 import { Button, Mono, Text } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 import { formatDuration, formatWeight } from '@/utils/format';
 
 export interface SessionHeaderProps {
@@ -19,6 +19,9 @@ export interface SessionHeaderProps {
 const ICON_SIZE = 14;
 
 function StatLabel({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.statLabel}>
       <Icon size={ICON_SIZE} color={colors.primaryText} />
@@ -39,6 +42,8 @@ export function SessionHeader({
   onFinish,
   finishing,
 }: SessionHeaderProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.header}>
       <View style={styles.top}>
@@ -92,36 +97,37 @@ export function SessionHeader({
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    gap: spacing.md,
-    paddingBottom: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth * 2,
-    borderBottomColor: colors.border,
-  },
-  top: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  title: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  finish: {
-    paddingHorizontal: spacing.lg,
-  },
-  stats: {
-    flexDirection: 'row',
-    gap: spacing.lg,
-  },
-  stat: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  statLabel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    header: {
+      gap: spacing.md,
+      paddingBottom: spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth * 2,
+      borderBottomColor: colors.border,
+    },
+    top: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    title: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+    finish: {
+      paddingHorizontal: spacing.lg,
+    },
+    stats: {
+      flexDirection: 'row',
+      gap: spacing.lg,
+    },
+    stat: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+    statLabel: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+  });

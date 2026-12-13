@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ChevronRight, Plus } from 'lucide-react-native';
 
 import { Badge, Text } from '@/components/ui';
-import { colors, opacity, spacing, touchTarget } from '@/theme';
+import { opacity, spacing, touchTarget, useColors, useThemedStyles, type Palette } from '@/theme';
 
 import { getMuscleGroupLabel } from '../muscleGroups';
 import type { ExerciseResponse } from '../types';
@@ -16,6 +16,8 @@ export interface ExerciseListItemProps {
 
 /** Item do catálogo: nome, grupo muscular e selos "Global" / "Arquivado". */
 export function ExerciseListItem({ exercise, onPress, selectMode = false }: ExerciseListItemProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const groupLabel = getMuscleGroupLabel(exercise.muscleGroup);
 
   return (
@@ -53,27 +55,28 @@ export function ExerciseListItem({ exercise, onPress, selectMode = false }: Exer
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: touchTarget + spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth * 2,
-    borderBottomColor: colors.border,
-  },
-  texts: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  meta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  pressed: {
-    opacity: opacity.pressed,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      minHeight: touchTarget + spacing.lg,
+      paddingVertical: spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth * 2,
+      borderBottomColor: colors.border,
+    },
+    texts: {
+      flex: 1,
+      gap: spacing.xs,
+    },
+    meta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+    },
+    pressed: {
+      opacity: opacity.pressed,
+    },
+  });

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  type Theme as NavigationTheme,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -13,8 +19,9 @@ import { DatabaseProvider } from '@/lib/db/DatabaseProvider';
 import { configureNotifications } from '@/lib/notifications';
 import { queryClient } from '@/lib/query/queryClient';
 import { useSyncTriggers } from '@/lib/sync/useSyncTriggers';
-import { colors } from '@/theme';
+import { useTheme, type Theme } from '@/theme';
 import { fontSources } from '@/theme/fonts';
+import { useSystemTheme } from '@/theme/useSystemTheme';
 
 // Segura a splash até fontes, banco local e sessão estarem prontos, para a primeira tela não piscar.
 void SplashScreen.preventAutoHideAsync();
@@ -22,18 +29,22 @@ void SplashScreen.preventAutoHideAsync();
 // Canal do timer de descanso e handler de primeiro plano, antes de qualquer aviso ser agendado.
 configureNotifications();
 
-const navigationTheme: Theme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: colors.primaryText,
-    background: colors.bg,
-    card: colors.navBar,
-    text: colors.textMain,
-    border: colors.border,
-    notification: colors.primary,
-  },
-};
+/** Tema do React Navigation a partir da paleta do app. */
+function toNavigationTheme({ mode, colors }: Theme): NavigationTheme {
+  const navigationBase = mode === 'dark' ? DarkTheme : DefaultTheme;
+  return {
+    ...navigationBase,
+    colors: {
+      ...navigationBase.colors,
+      primary: colors.primaryText,
+      background: colors.bg,
+      card: colors.navBar,
+      text: colors.textMain,
+      border: colors.border,
+      notification: colors.primary,
+    },
+  };
+}
 
 type DatabaseState =
   | { status: 'loading' }
@@ -79,6 +90,12 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontSources);
   const { databaseState, retry } = useBootstrap();
   const authStatus = useAuthStore((state) => state.status);
+  const theme = useTheme();
+  const navigationTheme = toNavigationTheme(theme);
+  // O nome é a cor do conteúdo da barra: ícones claros no escuro, escuros no claro.
+  const statusBarStyle = theme.mode === 'dark' ? 'light' : 'dark';
+
+  useSystemTheme();
 
   // Falha no carregamento da fonte não trava o app: segue com a fonte do sistema.
   const fontsReady = fontsLoaded || fontError !== null;
@@ -100,7 +117,7 @@ export default function RootLayout() {
   if (databaseState.status === 'error') {
     return (
       <ThemeProvider value={navigationTheme}>
-        <StatusBar style="light" />
+        <StatusBar style={statusBarStyle} />
         <Screen edges={['top', 'bottom']}>
           <ErrorState
             title="Não foi possível abrir os dados do aparelho"
@@ -119,11 +136,11 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <DatabaseProvider database={databaseState.database}>
         <ThemeProvider value={navigationTheme}>
-          <StatusBar style="light" />
+          <StatusBar style={statusBarStyle} />
           <Stack
             screenOptions={{
               headerShown: false,
-              contentStyle: { backgroundColor: colors.bg },
+              contentStyle: { backgroundColor: theme.colors.bg },
             }}
           >
             <Stack.Protected guard={isSignedIn}>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { LineChart, type lineDataItem } from 'react-native-gifted-charts';
 
-import { chartTheme, spacing } from '@/theme';
+import { chartLayout, spacing, useTheme } from '@/theme';
 import { chartYAxisOffset, shouldShowLabel } from '@/utils/chart';
 
 export interface TrendPoint {
@@ -30,10 +30,11 @@ const MIN_SPACING = 28;
  * rola na horizontal e abre no mais recente.
  */
 export function TrendChart({ points, accessibilityLabel, formatValue, testID }: TrendChartProps) {
+  const { charts } = useTheme();
   const [width, setWidth] = useState(0);
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
-  const plotWidth = Math.max(0, width - chartTheme.yAxisLabelWidth);
+  const plotWidth = Math.max(0, width - chartLayout.yAxisLabelWidth);
   const gaps = Math.max(1, points.length - 1);
   const pointSpacing = Math.max(MIN_SPACING, (plotWidth - EDGE * 2) / gaps);
   const offset = chartYAxisOffset(points.map((point) => point.value));
@@ -41,7 +42,7 @@ export function TrendChart({ points, accessibilityLabel, formatValue, testID }: 
   const data: lineDataItem[] = points.map((point, index) => ({
     value: point.value,
     label: shouldShowLabel(index, points.length) ? point.label : '',
-    dataPointColor: point.highlighted ? chartTheme.record : chartTheme.point,
+    dataPointColor: point.highlighted ? charts.record : charts.point,
     dataPointRadius: point.highlighted ? 6 : 3,
   }));
 
@@ -57,21 +58,21 @@ export function TrendChart({ points, accessibilityLabel, formatValue, testID }: 
         <LineChart
           data={data}
           width={plotWidth}
-          height={chartTheme.height}
+          height={chartLayout.height}
           spacing={pointSpacing}
           initialSpacing={EDGE}
           endSpacing={EDGE}
-          color={chartTheme.line}
+          color={charts.line}
           thickness={2}
           yAxisOffset={offset}
           noOfSections={4}
-          yAxisLabelWidth={chartTheme.yAxisLabelWidth}
-          yAxisTextStyle={chartTheme.axisText}
-          xAxisLabelTextStyle={chartTheme.labelText}
+          yAxisLabelWidth={chartLayout.yAxisLabelWidth}
+          yAxisTextStyle={charts.axisText}
+          xAxisLabelTextStyle={charts.labelText}
           formatYLabel={formatValue ? (label) => formatValue(Number(label)) : undefined}
           yAxisThickness={0}
-          xAxisColor={chartTheme.axisColor}
-          rulesColor={chartTheme.rulesColor}
+          xAxisColor={charts.axisColor}
+          rulesColor={charts.rulesColor}
           rulesType="solid"
           scrollToEnd
         />
@@ -82,6 +83,6 @@ export function TrendChart({ points, accessibilityLabel, formatValue, testID }: 
 
 const styles = StyleSheet.create({
   container: {
-    minHeight: chartTheme.height,
+    minHeight: chartLayout.height,
   },
 });
