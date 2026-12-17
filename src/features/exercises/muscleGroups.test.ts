@@ -20,6 +20,8 @@ describe('MuscleGroup', () => {
       'Calves',
       'Abs',
       'FullBody',
+      'Trapezius',
+      'Adductors',
     ]);
   });
 
@@ -37,11 +39,14 @@ describe('MuscleGroup', () => {
       'Panturrilha',
       'Abdômen',
       'Corpo inteiro',
+      'Trapézio',
+      'Adutores',
     ]);
   });
 
   it('reconhece só os valores do enum', () => {
     expect(isMuscleGroup('FullBody')).toBe(true);
+    expect(isMuscleGroup('Trapezius')).toBe(true);
     expect(isMuscleGroup('fullbody')).toBe(false);
     expect(isMuscleGroup('')).toBe(false);
   });

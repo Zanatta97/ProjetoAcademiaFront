@@ -12,6 +12,8 @@ export const MUSCLE_GROUPS = [
   'Calves',
   'Abs',
   'FullBody',
+  'Trapezius',
+  'Adductors',
 ] as const;
 
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
@@ -29,6 +31,8 @@ export const muscleGroupLabels: Record<MuscleGroup, string> = {
   Calves: 'Panturrilha',
   Abs: 'Abdômen',
   FullBody: 'Corpo inteiro',
+  Trapezius: 'Trapézio',
+  Adductors: 'Adutores',
 };
 
 export function isMuscleGroup(value: string): value is MuscleGroup {
