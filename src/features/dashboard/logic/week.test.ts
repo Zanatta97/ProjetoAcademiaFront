@@ -2,8 +2,10 @@ import {
   addDays,
   dayOfWeekOf,
   describeWeekOffset,
+  firstName,
   formatWeekRange,
   greeting,
+  greetingFor,
   mondayOf,
   nextWeekStart,
   todayInTimeZone,
@@ -102,6 +104,30 @@ describe('greeting', () => {
     expect(greeting(12)).toBe('Boa tarde');
     expect(greeting(19)).toBe('Boa noite');
     expect(greeting(2)).toBe('Boa noite');
+  });
+});
+
+describe('firstName', () => {
+  it('pega a primeira palavra, sem os espaços das pontas', () => {
+    expect(firstName('Samuel Zanatta')).toBe('Samuel');
+    expect(firstName('  Ana   Paula ')).toBe('Ana');
+    expect(firstName('Samuel')).toBe('Samuel');
+  });
+
+  it.each([null, undefined, '', '   '])('sem nome (%p) devolve null', (name) => {
+    expect(firstName(name)).toBeNull();
+  });
+});
+
+describe('greetingFor', () => {
+  it('com nome, a saudação da hora e o primeiro nome', () => {
+    expect(greetingFor(21, 'Samuel Zanatta')).toBe('Boa noite, Samuel!');
+    expect(greetingFor(8, 'Ana')).toBe('Bom dia, Ana!');
+    expect(greetingFor(14, ' Ana Paula ')).toBe('Boa tarde, Ana!');
+  });
+
+  it.each([null, undefined, '', '   '])('sem nome (%p), só a saudação', (name) => {
+    expect(greetingFor(21, name)).toBe('Boa noite!');
   });
 });
 

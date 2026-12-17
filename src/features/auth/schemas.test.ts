@@ -1,4 +1,5 @@
 import { loginSchema, registerSchema } from '@/features/auth/schemas';
+import { NAME_MAX_LENGTH } from '@/features/profile/schemas';
 
 function messagesOf(result: {
   success: boolean;
@@ -34,10 +35,34 @@ describe('loginSchema', () => {
 });
 
 describe('registerSchema', () => {
-  const valid = { email: 'ana@exemplo.com', password: 'segredo123', confirmPassword: 'segredo123' };
+  const valid = {
+    name: 'Ana Souza',
+    email: 'ana@exemplo.com',
+    password: 'segredo123',
+    confirmPassword: 'segredo123',
+  };
 
   it('aceita cadastro válido', () => {
     expect(registerSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it('tira os espaços das pontas do nome', () => {
+    expect(registerSchema.parse({ ...valid, name: '  Ana Souza ' }).name).toBe('Ana Souza');
+  });
+
+  it.each(['', '   '])('exige o nome (%p)', (name) => {
+    expect(messagesOf(registerSchema.safeParse({ ...valid, name }))).toEqual({
+      name: 'Informe o nome.',
+    });
+  });
+
+  it('nome aceita até 100 caracteres', () => {
+    expect(registerSchema.safeParse({ ...valid, name: 'a'.repeat(NAME_MAX_LENGTH) }).success).toBe(
+      true,
+    );
+    expect(
+      messagesOf(registerSchema.safeParse({ ...valid, name: 'a'.repeat(NAME_MAX_LENGTH + 1) })),
+    ).toEqual({ name: 'O nome pode ter no máximo 100 caracteres.' });
   });
 
   it('exige senha de pelo menos 8 caracteres', () => {

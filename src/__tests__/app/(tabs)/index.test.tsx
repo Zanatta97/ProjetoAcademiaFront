@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import HomeScreen from '@/app/(tabs)';
-import { addDays, mondayOf, todayInTimeZone } from '@/features/dashboard/logic/week';
+import { addDays, greeting, mondayOf, todayInTimeZone } from '@/features/dashboard/logic/week';
 import type { DashboardDayResponse, WeeklyDashboardResponse } from '@/features/dashboard/types';
 
 const TIME_ZONE = 'America/Sao_Paulo';
@@ -97,6 +97,25 @@ jest.mock('@/features/dashboard/queries', () => ({
   useWeeklyDashboardQuery: (weekStart: string | null) => mockUseWeekly(weekStart),
 }));
 
+/** Só o que a saudação lê do perfil: `data.data.name`. */
+interface ProfileQueryState {
+  isPending: boolean;
+  isError: boolean;
+  data: { data: { name?: string | null } } | undefined;
+}
+
+let mockProfileState: ProfileQueryState;
+
+jest.mock('@/features/profile/queries', () => ({
+  useProfileQuery: () => mockProfileState,
+}));
+
+const profileWithName = (name: string | null): ProfileQueryState => ({
+  isPending: false,
+  isError: false,
+  data: { data: { name } },
+});
+
 // `getOfflineNotice` vem do `cachedQuery`, que puxa o banco local (nativo).
 jest.mock('@/lib/db/cache', () => ({ readCache: jest.fn(), writeCache: jest.fn() }));
 
@@ -135,6 +154,7 @@ function renderScreen() {
 beforeEach(() => {
   mockRefetch.mockReset();
   mockPush.mockReset();
+  mockProfileState = profileWithName(null);
   mockUseWeekly.mockReset().mockImplementation((weekStart) =>
     weekStart === null
       ? loaded(week(currentWeekStart))
@@ -242,5 +262,40 @@ describe('HomeScreen — dashboard', () => {
     await renderScreen();
 
     expect(screen.getByText('Sem conexão — exibindo os últimos dados')).toBeOnTheScreen();
+  });
+});
+
+describe('HomeScreen — saudação', () => {
+  const salutation = () => greeting(new Date().getHours());
+
+  it('com nome no perfil, cumprimenta pelo primeiro nome', async () => {
+    mockProfileState = profileWithName('Ana Paula Souza');
+    await renderScreen();
+
+    expect(screen.getByRole('header', { name: `${salutation()}, Ana!` })).toBeOnTheScreen();
+  });
+
+  it('sem nome no perfil, só a saudação', async () => {
+    await renderScreen();
+
+    expect(screen.getByRole('header', { name: `${salutation()}!` })).toBeOnTheScreen();
+  });
+
+  it('API que ainda não devolve o nome: só a saudação', async () => {
+    mockProfileState = { isPending: false, isError: false, data: { data: {} } };
+    await renderScreen();
+
+    expect(screen.getByRole('header', { name: `${salutation()}!` })).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['carregando', { isPending: true, isError: false, data: undefined }],
+    ['com erro', { isPending: false, isError: true, data: undefined }],
+  ])('perfil %s: só a saudação, sem estado próprio', async (_label, state) => {
+    mockProfileState = state;
+    await renderScreen();
+
+    expect(screen.getByRole('header', { name: `${salutation()}!` })).toBeOnTheScreen();
+    expect(screen.queryByText('Carregando o perfil')).toBeNull();
   });
 });

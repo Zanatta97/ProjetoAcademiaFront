@@ -18,6 +18,7 @@ const mockSignOut = jest.fn<Promise<void>, []>();
 
 const savedProfile: UserProfileResponse = {
   userId: 'u1',
+  name: 'Ana Souza',
   heightCm: 180,
   weeklyCardioGoalMinutes: 150,
   defaultRestTimeSeconds: 90,
@@ -40,6 +41,7 @@ const latestEntry: WeightEntryResponse = {
 /** O que a API devolve antes do primeiro `PUT`: os padrões do domínio, sem altura. */
 const defaultProfile: UserProfileResponse = {
   userId: 'u1',
+  name: null,
   heightCm: null,
   weeklyCardioGoalMinutes: 0,
   defaultRestTimeSeconds: 90,
@@ -128,6 +130,7 @@ describe('ProfileScreen', () => {
     await render(<ProfileScreen />);
 
     expect(screen.getByText('ana@exemplo.com')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Nome')).toHaveDisplayValue('Ana Souza');
     expect(screen.getByLabelText('Altura (cm)')).toHaveDisplayValue('180');
     expect(screen.getByLabelText('Descanso padrão (segundos)')).toHaveDisplayValue('90');
     expect(screen.getByText('Equivale a 01:30 (mm:ss).')).toBeOnTheScreen();
@@ -149,6 +152,8 @@ describe('ProfileScreen', () => {
 
     expect(mockMutateAsync).toHaveBeenCalledTimes(1);
     expect(mockMutateAsync).toHaveBeenCalledWith({
+      // O PUT substitui o perfil: o nome atual vai junto mesmo sem ter mudado.
+      name: 'Ana Souza',
       heightCm: 175,
       defaultRestTimeSeconds: 120,
       weeklyCardioGoalMinutes: 150,
@@ -186,6 +191,7 @@ describe('ProfileScreen', () => {
     mockWeightState = weightPages([]);
     await render(<ProfileScreen />);
 
+    expect(screen.getByLabelText('Nome')).toHaveDisplayValue('');
     expect(screen.getByLabelText('Altura (cm)')).toHaveDisplayValue('');
     expect(screen.getByLabelText('Descanso padrão (segundos)')).toHaveDisplayValue('90');
     expect(screen.getByLabelText('Meta semanal de cardio (min)')).toHaveDisplayValue('0');
@@ -198,11 +204,41 @@ describe('ProfileScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(mockMutateAsync).toHaveBeenCalledWith({
+      name: null,
       heightCm: 175,
       defaultRestTimeSeconds: 90,
       weeklyCardioGoalMinutes: 0,
       timeZone: 'America/Sao_Paulo',
     });
+  });
+
+  it('salva o nome sem os espaços das pontas; vazio vai como null', async () => {
+    await render(<ProfileScreen />);
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), '  Ana Paula  ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(mockMutateAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'Ana Paula' }),
+    );
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), '   ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(mockMutateAsync).toHaveBeenLastCalledWith(expect.objectContaining({ name: null }));
+  });
+
+  it('API que ainda não devolve o nome: campo vazio e o envio vai com null', async () => {
+    const { name: _name, ...withoutName } = savedProfile;
+    mockProfileState = loaded(withoutName);
+    await render(<ProfileScreen />);
+
+    expect(screen.getByLabelText('Nome')).toHaveDisplayValue('');
+
+    await fireEvent.changeText(screen.getByLabelText('Altura (cm)'), '175');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(mockMutateAsync).toHaveBeenCalledWith(expect.objectContaining({ name: null }));
   });
 
   it('com perfil sem alteração, o botão Salvar fica desabilitado', async () => {

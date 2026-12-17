@@ -8,6 +8,8 @@ export const HEIGHT_MIN_CM = 50;
 export const HEIGHT_MAX_CM = 300;
 export const REST_MAX_SECONDS = 3600;
 export const CARDIO_GOAL_MAX_MINUTES = 10_080;
+/** Limite da API para o nome (o mesmo vale no cadastro). */
+export const NAME_MAX_LENGTH = 100;
 
 interface IntegerFieldOptions {
   min: number;
@@ -33,6 +35,12 @@ function requiredInteger({ min, max, requiredMessage, rangeMessage }: IntegerFie
 }
 
 export const profileSchema = z.object({
+  // Opcional: vazio (ou só espaços) vai como `null`.
+  name: z
+    .string()
+    .trim()
+    .max(NAME_MAX_LENGTH, `O nome pode ter no máximo ${NAME_MAX_LENGTH} caracteres.`)
+    .transform((text): string | null => text || null),
   // Opcional: vazio vai como `null`.
   heightCm: z.string().transform((text, ctx): number | null => {
     if (!text.trim()) {

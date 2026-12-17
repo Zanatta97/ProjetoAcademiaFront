@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { NAME_MAX_LENGTH } from '@/features/profile/schemas';
+
 /** Mesma regra do Identity na API (senha mínima de 8, sem exigência de complexidade). */
 export const PASSWORD_MIN_LENGTH = 8;
 
@@ -19,6 +21,12 @@ export type LoginFormValues = z.infer<typeof loginSchema>;
 
 export const registerSchema = z
   .object({
+    // Vai para o perfil logo depois do cadastro (a API de auth só recebe e-mail e senha).
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Informe o nome.')
+      .max(NAME_MAX_LENGTH, `O nome pode ter no máximo ${NAME_MAX_LENGTH} caracteres.`),
     email: emailField,
     password: z
       .string()

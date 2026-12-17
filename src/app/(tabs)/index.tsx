@@ -17,13 +17,14 @@ import {
   dayOfWeekOf,
   describeWeekOffset,
   formatWeekRange,
-  greeting,
+  greetingFor,
   nextWeekStart,
   todayInTimeZone,
   weeksBetween,
 } from '@/features/dashboard/logic/week';
 import { useWeeklyDashboardQuery } from '@/features/dashboard/queries';
 import type { WeeklyDashboardResponse } from '@/features/dashboard/types';
+import { useProfileQuery } from '@/features/profile/queries';
 import { InProgressCard } from '@/features/sessions/components/InProgressCard';
 import {
   PendingUploadsCard,
@@ -91,6 +92,9 @@ export default function HomeScreen() {
   // A semana atual define o limite do "›". Com `weekStart` nulo é a mesma consulta (mesma chave).
   const currentWeekQuery = useWeeklyDashboardQuery(null);
   const currentWeekStart = currentWeekQuery.data?.data.weekStart;
+  // Só o nome da saudação: carregando ou com erro, a saudação sai sem nome (sem estado próprio).
+  const profileQuery = useProfileQuery();
+  const userName = profileQuery.data?.data.name ?? null;
 
   useFocusEffect(
     useCallback(() => {
@@ -194,7 +198,7 @@ export default function HomeScreen() {
       }
     >
       <Text variant="title" accessibilityRole="header">
-        {greeting(new Date().getHours())}
+        {greetingFor(new Date().getHours(), userName)}
       </Text>
 
       {session && (

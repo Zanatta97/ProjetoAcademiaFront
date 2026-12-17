@@ -136,3 +136,15 @@ export function greeting(hour: number): string {
   }
   return 'Boa noite';
 }
+
+/** Primeiro nome (a primeira palavra); `null` sem nome ou só com espaços. */
+export function firstName(name: string | null | undefined): string | null {
+  const first = name?.trim().split(/\s+/)[0];
+  return first || null;
+}
+
+/** Saudação com o primeiro nome: `Boa noite, Samuel!`; sem nome, `Boa noite!`. */
+export function greetingFor(hour: number, name: string | null | undefined): string {
+  const first = firstName(name);
+  return first ? `${greeting(hour)}, ${first}!` : `${greeting(hour)}!`;
+}

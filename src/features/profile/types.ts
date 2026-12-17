@@ -2,6 +2,11 @@
 
 export interface UserProfileResponse {
   userId: string;
+  /**
+   * Nome de exibição; `null` quando não informado. A API anterior ao campo não o devolve: quem lê
+   * trata `undefined` como `null`.
+   */
+  name: string | null;
   /** cm; `null` quando o usuário não informou. */
   heightCm: number | null;
   weeklyCardioGoalMinutes: number;
@@ -12,6 +17,8 @@ export interface UserProfileResponse {
 
 /** `PUT /api/profile` (cria no primeiro envio, atualiza nos seguintes). */
 export interface UpsertUserProfileRequest {
+  /** O PUT substitui o perfil inteiro: omitir o nome o apaga. */
+  name: string | null;
   heightCm: number | null;
   weeklyCardioGoalMinutes: number;
   defaultRestTimeSeconds: number;

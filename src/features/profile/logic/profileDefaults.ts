@@ -15,6 +15,8 @@ export const DEFAULT_REST_SECONDS = 90;
  */
 export function toProfileFormInput(profile: UserProfileResponse): ProfileFormInput {
   return {
+    // `??`: a API anterior ao campo não devolve o nome.
+    name: profile.name ?? '',
     heightCm: profile.heightCm == null ? '' : String(profile.heightCm),
     defaultRestTimeSeconds: String(profile.defaultRestTimeSeconds),
     weeklyCardioGoalMinutes: String(profile.weeklyCardioGoalMinutes),

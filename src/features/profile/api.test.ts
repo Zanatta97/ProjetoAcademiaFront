@@ -10,6 +10,7 @@ const requestMock = jest.mocked(apiRequest);
 
 const defaultProfile: UserProfileResponse = {
   userId: 'u1',
+  name: null,
   heightCm: null,
   weeklyCardioGoalMinutes: 0,
   defaultRestTimeSeconds: 90,
