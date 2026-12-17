@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
   track: {
     height: 6,
     borderRadius: radius.pill,
-    backgroundColor: colors.border,
+    backgroundColor: colors.track,
     overflow: 'hidden',
   },
   fill: {

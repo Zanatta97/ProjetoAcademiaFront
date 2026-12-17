@@ -41,7 +41,7 @@ export default function WorkoutDetailScreen() {
     <Button
       label="Editar"
       variant="secondary"
-      icon={<Pencil size={16} color={colors.textMain} />}
+      icon={Pencil}
       accessibilityLabel="Editar ficha"
       onPress={() =>
         router.push({ pathname: '/workouts/[id]/edit', params: { id: String(workout.id) } })
@@ -128,7 +128,7 @@ export default function WorkoutDetailScreen() {
           onRefresh={() => void workoutQuery.refetch()}
           tintColor={colors.primary}
           colors={[colors.primary]}
-          progressBackgroundColor={colors.card}
+          progressBackgroundColor={colors.elevated}
         />
       }
     >
@@ -146,7 +146,7 @@ export default function WorkoutDetailScreen() {
       {!archived && exercises.length > 0 && (
         <Button
           label="Iniciar treino"
-          icon={<Play size={18} color={colors.textMain} />}
+          icon={Play}
           onPress={() =>
             router.push({ pathname: '/session/active', params: { workoutId: String(workout.id) } })
           }
@@ -178,13 +178,7 @@ export default function WorkoutDetailScreen() {
       <Button
         label={archived ? 'Desarquivar' : 'Arquivar'}
         variant="secondary"
-        icon={
-          archived ? (
-            <ArchiveRestore size={18} color={colors.textMain} />
-          ) : (
-            <Archive size={18} color={colors.textMain} />
-          )
-        }
+        icon={archived ? ArchiveRestore : Archive}
         onPress={toggleArchived}
         loading={archiveMutation.isPending}
         // Sem a lista de ativas não dá para saber o estado atual.

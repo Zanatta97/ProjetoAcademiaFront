@@ -10,7 +10,7 @@ export interface ChipProps {
   disabled?: boolean;
 }
 
-/** Opção de filtro ou de escolha única (ex.: grupo muscular). Selecionado fica em `primary`. */
+/** Opção de filtro ou de escolha única (ex.: grupo muscular). Selecionado: borda, texto e fundo azuis. */
 export function Chip({ label, selected, onPress, disabled = false }: ChipProps) {
   return (
     <Pressable
@@ -26,7 +26,7 @@ export function Chip({ label, selected, onPress, disabled = false }: ChipProps) 
         disabled && styles.disabled,
       ]}
     >
-      <Text variant="caption" color={selected ? 'textMain' : 'textMuted'}>
+      <Text variant="caption" color={selected ? 'primaryText' : 'textMuted'}>
         {label}
       </Text>
     </Pressable>
@@ -39,16 +39,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.card,
+    backgroundColor: colors.control,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
   },
   selected: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primarySoft,
     borderColor: colors.primary,
   },
   pressed: {
-    opacity: opacity.pressed,
+    backgroundColor: colors.controlPressed,
   },
   disabled: {
     opacity: opacity.disabled,

@@ -33,7 +33,7 @@ export function AuthSwitchLink({
           disabled && styles.disabled,
         ]}
       >
-        <Text variant="bodyStrong" color="primary">
+        <Text variant="bodyStrong" color="primaryText">
           {actionLabel}
         </Text>
       </Pressable>

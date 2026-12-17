@@ -1,11 +1,11 @@
 import type { TextStyle } from 'react-native';
 
-import { colors, withAlpha } from './colors';
+import { colors } from './colors';
 import { fontFamily, fontSize } from './typography';
 
 /**
- * Tema escuro dos gráficos (`react-native-gifted-charts`). Barras e linhas em `primary` (navegação
- * e dados neutros); `amber` só marca recorde pessoal; `success` não entra em gráfico.
+ * Tema dos gráficos (`react-native-gifted-charts`). Linhas e a barra em destaque em `primary`, as
+ * outras barras neutras; `amber` só marca recorde pessoal; `success` não entra em gráfico.
  */
 export const chartTheme = {
   /** Valores dos eixos em JetBrains Mono, como todo número do app. */
@@ -23,8 +23,8 @@ export const chartTheme = {
   axisColor: colors.border,
   rulesColor: colors.border,
   bar: colors.primary,
-  /** Barra sem destaque (dias que não são hoje). */
-  barMuted: withAlpha(colors.primary, 0.55),
+  /** Barra sem destaque (dias que não são hoje, quando a semana tem hoje). */
+  barMuted: colors.chartBarMuted,
   line: colors.primary,
   point: colors.primary,
   record: colors.amber,

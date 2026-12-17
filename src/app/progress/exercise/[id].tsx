@@ -81,7 +81,7 @@ export default function ExerciseProgressScreen() {
     if (series.length === 0 || !best) {
       return (
         <EmptyState
-          icon={<ChartLine size={32} color={colors.textMuted} strokeWidth={1.75} />}
+          icon={ChartLine}
           title="Nenhum registro no período"
           message={`Sem séries de trabalho ou drop de ${title} nos últimos ${periodLabel}. Tente um período maior.`}
         />
@@ -163,7 +163,7 @@ export default function ExerciseProgressScreen() {
           onRefresh={() => void progressQuery.refetch()}
           tintColor={colors.primary}
           colors={[colors.primary]}
-          progressBackgroundColor={colors.card}
+          progressBackgroundColor={colors.elevated}
         />
       }
     >

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card, Mono, Text } from '@/components/ui';
 import { dayOfWeekLabels } from '@/features/workouts/logic/daysOfWeek';
-import { colors, radius, spacing, withAlpha } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { describeDayStatus, type WeekDay } from '../logic/days';
 
@@ -13,8 +13,8 @@ export interface WeekDaysStripProps {
 const DOT = 36;
 
 /**
- * Faixa de segunda a domingo. Feito em `success` (único uso de cor semântica: é feedback de treino),
- * planejado com borda azul, descanso apagado, hoje com fundo azul suave.
+ * Faixa de segunda a domingo. Feito em `success` cheio (é feedback de treino), planejado com borda
+ * azul, descanso apagado, hoje com fundo e borda azuis suaves.
  */
 export function WeekDaysStrip({ days }: WeekDaysStripProps) {
   return (
@@ -30,7 +30,7 @@ export function WeekDaysStrip({ days }: WeekDaysStripProps) {
             }: ${describeDayStatus(day)}`}
             style={[styles.cell, day.isToday && styles.today]}
           >
-            <Text variant="label" color={day.isToday ? 'primary' : 'textMuted'}>
+            <Text variant="label" color={day.isToday ? 'primaryText' : 'textMuted'}>
               {day.label}
             </Text>
             <View
@@ -44,7 +44,11 @@ export function WeekDaysStrip({ days }: WeekDaysStripProps) {
               <Mono
                 variant="small"
                 color={
-                  day.status === 'done' ? 'bg' : day.status === 'planned' ? 'textMain' : 'textMuted'
+                  day.status === 'done'
+                    ? 'onAccent'
+                    : day.status === 'planned'
+                      ? 'textMain'
+                      : 'textMuted'
                 }
               >
                 {day.dayNumber}
@@ -92,9 +96,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
+    // Reservada em todos os dias para o de hoje não deslocar a linha.
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderColor: 'transparent',
   },
   today: {
-    backgroundColor: withAlpha(colors.primary, 0.12),
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryBorder,
   },
   dot: {
     width: DOT,
@@ -103,7 +111,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
   },
   done: {
     backgroundColor: colors.success,
@@ -114,7 +122,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   missed: {
-    borderColor: withAlpha(colors.primary, 0.4),
+    borderColor: colors.primaryBorder,
   },
   legend: {
     flexDirection: 'row',
@@ -131,6 +139,6 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
   },
 });

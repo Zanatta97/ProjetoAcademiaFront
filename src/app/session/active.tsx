@@ -186,7 +186,7 @@ export default function ActiveSessionScreen() {
       return (
         <Screen edges={['top', 'bottom']}>
           <EmptyState
-            icon={<Dumbbell size={32} color={colors.textMuted} strokeWidth={1.75} />}
+            icon={Dumbbell}
             title="Nenhum treino em andamento"
             message="Escolha uma ficha na aba Treinos para iniciar."
             actionLabel="Ver fichas"
@@ -402,7 +402,7 @@ export default function ActiveSessionScreen() {
         <Button
           label="Descartar treino"
           variant="secondary"
-          icon={<Trash2 size={18} color={colors.textMain} />}
+          icon={Trash2}
           onPress={confirmDiscard}
           fullWidth
         />

@@ -122,10 +122,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: touchTarget + spacing.xs,
-    backgroundColor: colors.card,
+    backgroundColor: colors.field,
     borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
   },
   fieldFocused: {
     borderColor: colors.primary,

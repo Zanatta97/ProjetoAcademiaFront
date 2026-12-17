@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ChevronDown, ChevronUp, Trophy } from 'lucide-react-native';
 
-import { Card, Mono, Text } from '@/components/ui';
+import { Badge, Card, Mono, Text } from '@/components/ui';
 import type { WorkoutSessionResponse } from '@/features/sessions/types';
 import { SetTypeTag } from '@/features/workouts/components/SetTypeTag';
-import { colors, opacity, radius, spacing, withAlpha } from '@/theme';
+import { colors, opacity, radius, spacing } from '@/theme';
 import { formatDate, formatTime, formatWeekday } from '@/utils/dates';
 import { formatDuration, formatWeight } from '@/utils/format';
 
@@ -65,12 +65,7 @@ export function SessionHistoryItem({
           </Mono>
           <Mono variant="small">{formatWeight(session.totalVolumeKg)}</Mono>
           {recordCount > 0 && (
-            <View style={styles.records}>
-              <Trophy size={14} color={colors.amber} />
-              <Text variant="caption" color="amber">
-                {describeRecords(recordCount)}
-              </Text>
-            </View>
+            <Badge icon={Trophy} tone="amber" label={describeRecords(recordCount)} />
           )}
         </View>
       </Pressable>
@@ -130,11 +125,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.lg,
   },
-  records: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
   detail: {
     gap: spacing.lg,
     paddingHorizontal: spacing.lg,
@@ -142,6 +132,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth * 2,
     borderTopColor: colors.border,
+    backgroundColor: colors.inset,
   },
   group: {
     gap: spacing.xs,
@@ -155,7 +146,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   recordSet: {
-    backgroundColor: withAlpha(colors.amber, 0.12),
+    backgroundColor: colors.amberSoft,
   },
   flex: {
     flex: 1,

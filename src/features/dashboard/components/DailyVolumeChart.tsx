@@ -14,9 +14,13 @@ export interface DailyVolumeChartProps {
 
 const EDGE = spacing.sm;
 
-/** Gráfico de barras do volume por dia (soma das sessões do dia). Hoje em azul cheio. */
+/**
+ * Gráfico de barras do volume por dia (soma das sessões do dia). Na semana atual, hoje em azul e os
+ * outros dias neutros; em semana passada não há dia a destacar, e todas ficam azuis.
+ */
 export function DailyVolumeChart({ data }: DailyVolumeChartProps) {
   const [width, setWidth] = useState(0);
+  const hasToday = data.some((day) => day.isToday);
   const hasVolume = data.some((day) => day.volumeKg > 0);
 
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
@@ -30,7 +34,7 @@ export function DailyVolumeChart({ data }: DailyVolumeChartProps) {
   const bars: barDataItem[] = data.map((day) => ({
     value: day.volumeKg,
     label: day.label,
-    frontColor: day.isToday ? chartTheme.bar : chartTheme.barMuted,
+    frontColor: day.isToday || !hasToday ? chartTheme.bar : chartTheme.barMuted,
   }));
 
   const summary = data

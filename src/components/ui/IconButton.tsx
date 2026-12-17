@@ -1,19 +1,24 @@
-import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
 
-import { opacity, radius, touchTarget } from '@/theme';
+import { colors, opacity, radius, touchTarget } from '@/theme';
 
 export interface IconButtonProps {
-  icon: ReactNode;
+  icon: LucideIcon;
+  /** `default`: `textMain`. `muted`: ação secundária da linha, como remover. */
+  tone?: 'default' | 'muted';
   /** Obrigatório: o botão não tem texto visível. */
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
 }
 
-/** Botão só de ícone, com a área de toque mínima de 44×44 (subir, descer, remover). */
+const ICON_SIZE = 20;
+
+/** Botão só de ícone, com a área de toque mínima de 44×44 (voltar, subir, descer, remover). */
 export function IconButton({
-  icon,
+  icon: Icon,
+  tone = 'default',
   accessibilityLabel,
   onPress,
   disabled = false,
@@ -31,7 +36,7 @@ export function IconButton({
         disabled && styles.disabled,
       ]}
     >
-      {icon}
+      <Icon size={ICON_SIZE} color={tone === 'muted' ? colors.textMuted : colors.textMain} />
     </Pressable>
   );
 }
@@ -45,7 +50,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   pressed: {
-    opacity: opacity.pressed,
+    backgroundColor: colors.controlPressed,
   },
   disabled: {
     opacity: opacity.disabled,

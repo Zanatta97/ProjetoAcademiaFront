@@ -1,19 +1,10 @@
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Check, X } from 'lucide-react-native';
 
-import { Mono, Text } from '@/components/ui';
+import { IconBox, Text } from '@/components/ui';
 import { SetTypeTag } from '@/features/workouts/components/SetTypeTag';
-import { getSetTypeColor } from '@/features/workouts/setTypes';
-import {
-  colors,
-  fontFamily,
-  fontSize,
-  opacity,
-  radius,
-  spacing,
-  touchTarget,
-  withAlpha,
-} from '@/theme';
+import { getSetTypeTone } from '@/features/workouts/setTypes';
+import { colors, fontFamily, fontSize, opacity, radius, spacing, touchTarget } from '@/theme';
 
 import type { SessionRow } from '../logic/sessionRows';
 
@@ -35,6 +26,9 @@ export interface SessionSetRowProps {
 
 const CHECK_SIZE = 20;
 
+/** Larguras das colunas, as mesmas no cabeçalho da tabela (`SessionExerciseCard`). */
+export const SET_ROW_COLUMNS = { label: 32, weight: 72, reps: 56, check: touchTarget } as const;
+
 /** Uma série do treino: tipo, alvo, carga, repetições e o botão de concluir. */
 export function SessionSetRow({
   row,
@@ -48,18 +42,12 @@ export function SessionSetRow({
   onToggleComplete,
   onRemove,
 }: SessionSetRowProps) {
-  const typeToken = getSetTypeColor(row.setType);
-  const typeColor = colors[typeToken];
   const name = `${exerciseName}, série ${row.label}`;
 
   return (
     <View style={[styles.container, completed && styles.completed]}>
       <View style={styles.row}>
-        <View style={[styles.label, { borderColor: typeColor }]}>
-          <Mono variant="small" color={typeToken}>
-            {row.label}
-          </Mono>
-        </View>
+        <IconBox size="sm" tone={getSetTypeTone(row.setType)} label={row.label} />
 
         <View style={styles.info}>
           {row.setType !== 'Working' && <SetTypeTag setType={row.setType} />}
@@ -110,7 +98,7 @@ export function SessionSetRow({
           <Check
             size={CHECK_SIZE}
             strokeWidth={3}
-            color={completed ? colors.bg : colors.textMuted}
+            color={completed ? colors.onAccent : colors.textMuted}
           />
         </Pressable>
       </View>
@@ -148,26 +136,17 @@ const INPUT_HEIGHT = touchTarget;
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     gap: spacing.xs,
   },
   completed: {
-    backgroundColor: withAlpha(colors.success, 0.12),
+    backgroundColor: colors.successSoft,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  label: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   info: {
     flex: 1,
@@ -177,8 +156,8 @@ const styles = StyleSheet.create({
     height: INPUT_HEIGHT,
     borderRadius: radius.sm,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
-    backgroundColor: colors.bg,
+    borderColor: colors.controlBorder,
+    backgroundColor: colors.field,
     color: colors.textMain,
     fontFamily: fontFamily.monoBold,
     fontSize: fontSize.md,
@@ -187,21 +166,21 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   weightInput: {
-    width: 72,
+    width: SET_ROW_COLUMNS.weight,
   },
   repsInput: {
-    width: 56,
+    width: SET_ROW_COLUMNS.reps,
   },
   inputCompleted: {
-    borderColor: withAlpha(colors.success, 0.5),
+    borderColor: colors.successBorder,
   },
   check: {
-    width: touchTarget,
+    width: SET_ROW_COLUMNS.check,
     height: touchTarget,
     borderRadius: radius.sm,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
-    backgroundColor: colors.bg,
+    borderColor: colors.controlBorder,
+    backgroundColor: colors.field,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -216,7 +195,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingLeft: 32 + spacing.sm,
+    paddingLeft: SET_ROW_COLUMNS.label + spacing.sm,
   },
   remove: {
     flexDirection: 'row',

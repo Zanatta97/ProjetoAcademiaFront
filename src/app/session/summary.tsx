@@ -2,11 +2,11 @@ import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { CircleCheck, CloudOff, Trophy } from 'lucide-react-native';
 
-import { Banner, Button, Card, EmptyState, Mono, Screen, Text } from '@/components/ui';
+import { Banner, Button, Card, EmptyState, IconBox, Mono, Screen, Text } from '@/components/ui';
 import { PersonalRecordCard } from '@/features/sessions/components/PersonalRecordCard';
 import { summarizeSession } from '@/features/sessions/logic/summary';
 import { useActiveSessionStore } from '@/features/sessions/store';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 import { formatDuration, formatWeight } from '@/utils/format';
 
 interface StatProps {
@@ -56,7 +56,7 @@ export default function SessionSummaryScreen() {
   return (
     <Screen scrollable edges={['top', 'bottom']} contentStyle={styles.content}>
       <View style={styles.hero}>
-        <CircleCheck size={40} color={colors.success} />
+        <IconBox icon={CircleCheck} tone="success" size="lg" />
         <Text variant="label" color="textMuted">
           Treino finalizado
         </Text>
@@ -82,7 +82,7 @@ export default function SessionSummaryScreen() {
           <PersonalRecordCard records={summary.records} />
         ) : (
           <Card style={styles.noRecord}>
-            <Trophy size={20} color={colors.textMuted} />
+            <IconBox icon={Trophy} tone="muted" />
             <Text color="textMuted" style={styles.flex}>
               Nenhum recorde pessoal neste treino.
             </Text>
@@ -91,7 +91,7 @@ export default function SessionSummaryScreen() {
 
       {upload.status === 'pending' && (
         <Card style={styles.noRecord}>
-          <CloudOff size={20} color={colors.textMuted} />
+          <IconBox icon={CloudOff} tone="muted" />
           <Text color="textMuted" style={styles.flex}>
             Treino salvo no aparelho. Os recordes aparecem quando ele for sincronizado.
           </Text>

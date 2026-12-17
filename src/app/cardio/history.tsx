@@ -41,7 +41,7 @@ export default function CardioHistoryScreen() {
     }
     return (
       <EmptyState
-        icon={<HeartPulse size={32} color={colors.textMuted} strokeWidth={1.75} />}
+        icon={HeartPulse}
         title="Nenhum cardio registrado"
         message="Os cardios finalizados aparecem aqui depois de enviados."
         actionLabel="Voltar"
@@ -68,7 +68,7 @@ export default function CardioHistoryScreen() {
             onRefresh={() => void cardioQuery.refetch()}
             tintColor={colors.primary}
             colors={[colors.primary]}
-            progressBackgroundColor={colors.card}
+            progressBackgroundColor={colors.elevated}
           />
         }
         ListHeaderComponent={

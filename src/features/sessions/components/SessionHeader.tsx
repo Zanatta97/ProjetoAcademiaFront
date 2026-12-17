@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { Clock, Dumbbell, ListChecks, type LucideIcon } from 'lucide-react-native';
 
 import { Button, Mono, Text } from '@/components/ui';
 import { colors, spacing } from '@/theme';
@@ -15,6 +16,19 @@ export interface SessionHeaderProps {
   finishing: boolean;
 }
 
+const ICON_SIZE = 14;
+
+function StatLabel({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  return (
+    <View style={styles.statLabel}>
+      <Icon size={ICON_SIZE} color={colors.primaryText} />
+      <Text variant="label" color="textMuted">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 /** Topo do treino ativo: ficha, duração, volume, progresso e o botão Finalizar. */
 export function SessionHeader({
   workoutName,
@@ -29,7 +43,7 @@ export function SessionHeader({
     <View style={styles.header}>
       <View style={styles.top}>
         <View style={styles.title}>
-          <Text variant="label" color="textMuted">
+          <Text variant="label" color="primaryText">
             Treino em andamento
           </Text>
           <Text variant="heading" accessibilityRole="header" numberOfLines={1}>
@@ -52,9 +66,7 @@ export function SessionHeader({
           accessible
           accessibilityLabel={`Duração ${formatDuration(elapsedSeconds)}`}
         >
-          <Text variant="label" color="textMuted">
-            Duração
-          </Text>
+          <StatLabel icon={Clock} label="Duração" />
           <Mono variant="body">{formatDuration(elapsedSeconds)}</Mono>
         </View>
         <View
@@ -62,9 +74,7 @@ export function SessionHeader({
           accessible
           accessibilityLabel={`Volume ${formatWeight(volumeKg)}`}
         >
-          <Text variant="label" color="textMuted">
-            Volume
-          </Text>
+          <StatLabel icon={Dumbbell} label="Volume" />
           <Mono variant="body">{formatWeight(volumeKg)}</Mono>
         </View>
         <View
@@ -72,9 +82,7 @@ export function SessionHeader({
           accessible
           accessibilityLabel={`${completedCount} de ${totalCount} séries concluídas`}
         >
-          <Text variant="label" color="textMuted">
-            Séries
-          </Text>
+          <StatLabel icon={ListChecks} label="Séries" />
           <Mono variant="body">
             {completedCount}/{totalCount}
           </Mono>
@@ -110,5 +118,10 @@ const styles = StyleSheet.create({
   stat: {
     flex: 1,
     gap: spacing.xxs,
+  },
+  statLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
 });

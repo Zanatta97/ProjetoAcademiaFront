@@ -1,14 +1,14 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Plus, Timer } from 'lucide-react-native';
 
-import { Card, Mono, Text } from '@/components/ui';
+import { Badge, Button, Card, IconBox, Text } from '@/components/ui';
 import { describePlannedSet, formatRest } from '@/features/workouts/logic/plannedSets';
 import type { WorkoutExerciseResponse } from '@/features/workouts/types';
-import { colors, opacity, spacing, touchTarget } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 import type { RowInputValues } from '../logic/rowInputs';
 import type { SessionRow } from '../logic/sessionRows';
-import { SessionSetRow } from './SessionSetRow';
+import { SessionSetRow, SET_ROW_COLUMNS } from './SessionSetRow';
 
 export interface SessionExerciseCardProps {
   exercise: WorkoutExerciseResponse;
@@ -54,12 +54,10 @@ export function SessionExerciseCard({
   const removableKey = lastRow?.isExtra && !completedKeys.has(lastRow.key) ? lastRow.key : null;
 
   return (
-    <Card style={[styles.card, isCurrent && styles.current]}>
+    <Card padded={false} style={[styles.card, isCurrent && styles.current]}>
       <View style={styles.header}>
+        <IconBox label={String(position)} />
         <View style={styles.title}>
-          <Text variant="label" color="textMuted">
-            Exercício {position}
-          </Text>
           <Text variant="heading" accessibilityRole="header">
             {exercise.exerciseName}
           </Text>
@@ -68,28 +66,42 @@ export function SessionExerciseCard({
               {plan}
             </Text>
           ) : null}
+          <View style={styles.rest}>
+            <Timer size={14} color={colors.textMuted} />
+            <Text variant="caption" color="textMuted">
+              Descanso {formatRest(restSeconds)}
+            </Text>
+          </View>
         </View>
-        <Mono
-          variant="small"
-          color={done === rows.length && rows.length > 0 ? 'success' : 'textMuted'}
-        >
-          {done}/{rows.length}
-        </Mono>
+        <Badge
+          mono
+          label={`${done}/${rows.length}`}
+          tone={done === rows.length && rows.length > 0 ? 'success' : 'muted'}
+        />
       </View>
 
-      <View style={styles.rest}>
-        <Timer size={14} color={colors.textMuted} />
-        <Text variant="caption" color="textMuted">
-          Descanso {formatRest(restSeconds)}
+      {/* Visual: cada campo da linha já diz ao leitor de tela o que é. */}
+      <View style={styles.columns} importantForAccessibility="no-hide-descendants">
+        <Text variant="label" color="textMuted" align="center" style={styles.labelColumn}>
+          Nº
         </Text>
+        <Text variant="label" color="textMuted" style={styles.targetColumn}>
+          Alvo
+        </Text>
+        <Text variant="label" color="textMuted" align="center" style={styles.weightColumn}>
+          Kg
+        </Text>
+        <Text variant="label" color="textMuted" align="center" style={styles.repsColumn}>
+          Reps
+        </Text>
+        <View style={styles.checkColumn} />
       </View>
 
-      <View style={styles.rows}>
-        {rows.map((row) => {
-          const value = values.get(row.key) ?? { weight: '', reps: '' };
-          return (
+      {rows.map((row, index) => {
+        const value = values.get(row.key) ?? { weight: '', reps: '' };
+        return (
+          <View key={row.key} style={index > 0 && styles.rowDivider}>
             <SessionSetRow
-              key={row.key}
               row={row}
               exerciseName={exercise.exerciseName}
               weight={value.weight}
@@ -101,29 +113,28 @@ export function SessionExerciseCard({
               onToggleComplete={() => onToggleComplete(row)}
               onRemove={row.key === removableKey ? onRemoveExtra : undefined}
             />
-          );
-        })}
-      </View>
+          </View>
+        );
+      })}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Adicionar série em ${exercise.exerciseName}`}
-        onPress={onAddExtra}
-        style={({ pressed }) => [styles.add, pressed && styles.pressed]}
-      >
-        <Plus size={16} color={colors.primary} />
-        <Text variant="bodyStrong" color="primary">
-          Adicionar série
-        </Text>
-      </Pressable>
+      <View style={styles.footer}>
+        <Button
+          label="Adicionar série"
+          variant="secondary"
+          icon={Plus}
+          accessibilityLabel={`Adicionar série em ${exercise.exerciseName}`}
+          onPress={onAddExtra}
+          fullWidth
+        />
+      </View>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    gap: spacing.sm,
-    paddingHorizontal: spacing.sm,
+    // Recorta as faixas de ponta a ponta no raio do card.
+    overflow: 'hidden',
   },
   current: {
     borderColor: colors.primary,
@@ -131,8 +142,8 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.sm,
+    gap: spacing.md,
+    padding: spacing.md,
   },
   title: {
     flex: 1,
@@ -142,19 +153,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
   },
-  rows: {
-    gap: spacing.xxs,
-  },
-  add: {
+  columns: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    minHeight: touchTarget,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.inset,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
+    borderColor: colors.border,
   },
-  pressed: {
-    opacity: opacity.pressed,
+  labelColumn: {
+    width: SET_ROW_COLUMNS.label,
+  },
+  targetColumn: {
+    flex: 1,
+  },
+  weightColumn: {
+    width: SET_ROW_COLUMNS.weight,
+  },
+  repsColumn: {
+    width: SET_ROW_COLUMNS.reps,
+  },
+  checkColumn: {
+    width: SET_ROW_COLUMNS.check,
+  },
+  rowDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+    borderTopColor: colors.border,
+  },
+  footer: {
+    padding: spacing.md,
+    backgroundColor: colors.inset,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+    borderTopColor: colors.border,
   },
 });

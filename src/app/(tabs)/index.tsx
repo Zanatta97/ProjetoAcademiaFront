@@ -188,7 +188,7 @@ export default function HomeScreen() {
           onRefresh={() => void weekQuery.refetch()}
           tintColor={colors.primary}
           colors={[colors.primary]}
-          progressBackgroundColor={colors.card}
+          progressBackgroundColor={colors.elevated}
         />
       }
     >
@@ -202,7 +202,7 @@ export default function HomeScreen() {
           label="Treino em andamento"
           title={session.workout.name}
           elapsedSeconds={elapsedSeconds(session.startedAt, now)}
-          icon={<Dumbbell size={24} color={colors.primary} />}
+          icon={Dumbbell}
           onResume={() =>
             router.push({
               pathname: '/session/active',
@@ -218,7 +218,7 @@ export default function HomeScreen() {
           label="Cardio em andamento"
           title="Cardio"
           elapsedSeconds={elapsedSeconds(cardio.startedAt, now)}
-          icon={<HeartPulse size={24} color={colors.primary} />}
+          icon={HeartPulse}
           onResume={() => router.push('/cardio')}
         />
       )}
@@ -240,7 +240,7 @@ export default function HomeScreen() {
         <Button
           label="Iniciar cardio"
           variant="secondary"
-          icon={<HeartPulse size={18} color={colors.textMain} />}
+          icon={HeartPulse}
           onPress={() => router.push('/cardio')}
           fullWidth
         />

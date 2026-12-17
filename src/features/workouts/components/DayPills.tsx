@@ -29,7 +29,7 @@ export function DayPills({ days, highlight }: DayPillsProps) {
         const active = day === highlight;
         return (
           <View key={day} style={[styles.pill, active && styles.active]}>
-            <Text variant="caption" color={active ? 'textMain' : 'textMuted'}>
+            <Text variant="caption" color={active ? 'primaryText' : 'textMuted'}>
               {dayOfWeekShortLabels[day]}
             </Text>
           </View>
@@ -48,11 +48,13 @@ const styles = StyleSheet.create({
   pill: {
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xxs,
-    borderRadius: radius.pill,
+    borderRadius: radius.xs,
+    backgroundColor: colors.control,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
+    borderColor: colors.controlBorder,
   },
   active: {
-    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryBorder,
   },
 });

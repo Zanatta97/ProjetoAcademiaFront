@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CloudUpload } from 'lucide-react-native';
 
-import { Button, Card, Text } from '@/components/ui';
-import { colors, opacity, spacing, touchTarget } from '@/theme';
+import { Button, Card, IconBox, Text } from '@/components/ui';
+import { opacity, spacing, touchTarget } from '@/theme';
 import { formatDateTime } from '@/utils/dates';
 
 export interface PendingUploadItem {
@@ -38,7 +38,7 @@ export function PendingUploadsCard({
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
-        <CloudUpload size={20} color={colors.textMuted} />
+        <IconBox icon={CloudUpload} tone="muted" />
         <View style={styles.texts}>
           <Text variant="bodyStrong">
             {count === 1 ? '1 envio pendente' : `${count} envios pendentes`}
@@ -102,7 +102,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingLeft: spacing.xxl,
+    // Alinha com o texto do cabeçalho (caixa do ícone + espaço).
+    paddingLeft: 40 + spacing.md,
   },
   discard: {
     minHeight: touchTarget,

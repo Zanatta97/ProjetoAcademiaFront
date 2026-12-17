@@ -10,8 +10,9 @@ export const spacing = {
   xxxl: 48,
 } as const;
 
-/** Raios: `md` em botões e campos, `lg` em cards, `pill` em badges. */
+/** Raios: `xs` em selos, `md` em botões e campos, `lg` em cards, `pill` em chips. */
 export const radius = {
+  xs: 6,
   sm: 8,
   md: 12,
   lg: 16,
@@ -21,8 +22,11 @@ export const radius = {
 /** Área mínima de toque (44×44). */
 export const touchTarget = 44;
 
-/** Opacidade de estados de interação. */
+/**
+ * Opacidade de estados de interação. `pressed` é para linha e link; botão, chip e controle com fundo
+ * próprio trocam para `controlPressed`.
+ */
 export const opacity = {
-  pressed: 0.85,
+  pressed: 0.7,
   disabled: 0.45,
 } as const;

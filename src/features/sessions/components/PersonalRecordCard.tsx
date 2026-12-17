@@ -16,7 +16,7 @@ export interface PersonalRecordCardProps {
   records: readonly PersonalRecord[];
 }
 
-/** Recordes pessoais do treino, no gradiente de recorde (amber → `#D97706`). */
+/** Recordes pessoais do treino, no único gradiente do app. */
 export function PersonalRecordCard({ records }: PersonalRecordCardProps) {
   return (
     <View style={styles.card}>
@@ -27,8 +27,8 @@ export function PersonalRecordCard({ records }: PersonalRecordCardProps) {
         style={StyleSheet.absoluteFill}
       />
       <View style={styles.header}>
-        <Trophy size={20} color={colors.bg} />
-        <Text variant="heading" color="bg" accessibilityRole="header">
+        <Trophy size={20} color={colors.onAccent} />
+        <Text variant="heading" color="onAccent" accessibilityRole="header">
           {records.length === 1 ? 'Novo recorde pessoal' : `${records.length} recordes pessoais`}
         </Text>
       </View>
@@ -39,10 +39,10 @@ export function PersonalRecordCard({ records }: PersonalRecordCardProps) {
           accessible
           accessibilityLabel={`${record.exerciseName}: ${formatWeight(record.weightKg)} por ${record.reps} repetições`}
         >
-          <Text variant="bodyStrong" color="bg" style={styles.name} numberOfLines={1}>
+          <Text variant="bodyStrong" color="onAccent" style={styles.name} numberOfLines={1}>
             {record.exerciseName}
           </Text>
-          <Mono variant="body" color="bg">
+          <Mono variant="body" color="onAccent">
             {formatWeight(record.weightKg)} × {record.reps}
           </Mono>
         </View>

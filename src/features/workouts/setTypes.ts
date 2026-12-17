@@ -1,4 +1,4 @@
-import type { ColorToken } from '@/theme';
+import type { Tone } from '@/theme';
 
 /** `SetType` da API (enum como texto), na ordem do enum. */
 export const SET_TYPES = ['WarmUp', 'Feeder', 'Working', 'Drop'] as const;
@@ -13,14 +13,14 @@ export const setTypeLabels: Record<SetType, string> = {
 };
 
 /**
- * Cor semântica de cada tipo (seção Design do planejamento geral): aquecimento em `warmup`, drop em
- * `failure`, trabalho em `primary`. Preparação, que também não conta volume, fica neutra: `amber` é
+ * Tom de cada tipo: aquecimento em `warmup`, drop em `failure` e trabalho neutro, como no protótipo
+ * (é o caso comum; a cor marca a exceção). Preparação, que não conta volume, fica apagada: `amber` é
  * do timer e do recorde pessoal.
  */
-export const setTypeColors: Record<SetType, ColorToken> = {
+export const setTypeTones: Record<SetType, Tone> = {
   WarmUp: 'warmup',
-  Feeder: 'textMuted',
-  Working: 'primary',
+  Feeder: 'muted',
+  Working: 'neutral',
   Drop: 'failure',
 };
 
@@ -33,9 +33,9 @@ export function getSetTypeLabel(value: string): string {
   return isSetType(value) ? setTypeLabels[value] : value;
 }
 
-/** Cor do tipo; valor desconhecido fica neutro. */
-export function getSetTypeColor(value: string): ColorToken {
-  return isSetType(value) ? setTypeColors[value] : 'textMuted';
+/** Tom do tipo; valor desconhecido fica apagado. */
+export function getSetTypeTone(value: string): Tone {
+  return isSetType(value) ? setTypeTones[value] : 'muted';
 }
 
 /** Volume conta só `Working` e `Drop` (planejamento geral). */

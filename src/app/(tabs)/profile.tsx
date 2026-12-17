@@ -118,7 +118,7 @@ export default function ProfileScreen() {
             onRefresh={refresh}
             tintColor={colors.primary}
             colors={[colors.primary]}
-            progressBackgroundColor={colors.card}
+            progressBackgroundColor={colors.elevated}
           />
         }
       >
@@ -318,7 +318,7 @@ function SignOutButton() {
       <Button
         label="Sair"
         variant="secondary"
-        icon={<LogOut size={18} color={colors.textMain} />}
+        icon={LogOut}
         onPress={() => void handleSignOut()}
         loading={signingOut}
         fullWidth

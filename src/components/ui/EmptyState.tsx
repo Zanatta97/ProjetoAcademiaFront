@@ -1,26 +1,32 @@
-import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Inbox } from 'lucide-react-native';
+import { Inbox, type LucideIcon } from 'lucide-react-native';
 
 import { Button } from '@/components/ui/Button';
+import { IconBox } from '@/components/ui/IconBox';
 import { Text } from '@/components/ui/Text';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 export interface EmptyStateProps {
   title: string;
   message?: string;
   /** Ícone no topo. Padrão: caixa vazia. */
-  icon?: ReactNode;
+  icon?: LucideIcon;
   /** Ação principal da tela (ex.: "Criar primeira ficha"). Só aparece com `onAction`. */
   actionLabel?: string;
   onAction?: () => void;
 }
 
 /** Lista vazia: explica o vazio e oferece a ação principal. */
-export function EmptyState({ title, message, icon, actionLabel, onAction }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  message,
+  icon = Inbox,
+  actionLabel,
+  onAction,
+}: EmptyStateProps) {
   return (
     <View style={styles.container}>
-      {icon ?? <Inbox size={32} color={colors.textMuted} strokeWidth={1.75} />}
+      <IconBox icon={icon} tone="muted" size="lg" />
       <View style={styles.texts}>
         <Text variant="heading" align="center">
           {title}

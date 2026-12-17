@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Controller, get, useFieldArray, useFormState } from 'react-hook-form';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native';
 
-import { Button, Card, IconButton, Input, Mono, Text } from '@/components/ui';
+import { Button, Card, IconBox, IconButton, Input, Text } from '@/components/ui';
 import { colors, spacing } from '@/theme';
 
 import { emptyPlannedSetForm } from '../logic/plannedSets';
@@ -43,26 +43,25 @@ export function WorkoutExerciseEditor({
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
-        <Mono variant="body" color="textMuted">
-          {index + 1}
-        </Mono>
+        <IconBox size="sm" label={String(index + 1)} />
         <Text variant="bodyStrong" style={styles.name} numberOfLines={2}>
           {exerciseName}
         </Text>
         <IconButton
-          icon={<ChevronUp size={20} color={colors.textMain} />}
+          icon={ChevronUp}
           accessibilityLabel={`Subir ${exerciseName}`}
           onPress={onMoveUp}
           disabled={disabled || index === 0}
         />
         <IconButton
-          icon={<ChevronDown size={20} color={colors.textMain} />}
+          icon={ChevronDown}
           accessibilityLabel={`Descer ${exerciseName}`}
           onPress={onMoveDown}
           disabled={disabled || index === total - 1}
         />
         <IconButton
-          icon={<Trash2 size={18} color={colors.textMuted} />}
+          icon={Trash2}
+          tone="muted"
           accessibilityLabel={`Remover ${exerciseName}`}
           onPress={onRemove}
           disabled={disabled}
@@ -119,7 +118,7 @@ export function WorkoutExerciseEditor({
       <Button
         label="Adicionar série"
         variant="secondary"
-        icon={<Plus size={18} color={colors.textMain} />}
+        icon={Plus}
         accessibilityLabel={`Adicionar série em ${exerciseName}`}
         onPress={() => sets.append(emptyPlannedSetForm())}
         disabled={disabled}

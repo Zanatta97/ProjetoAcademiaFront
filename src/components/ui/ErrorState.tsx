@@ -2,8 +2,9 @@ import { StyleSheet, View } from 'react-native';
 import { CircleAlert } from 'lucide-react-native';
 
 import { Button } from '@/components/ui/Button';
+import { IconBox } from '@/components/ui/IconBox';
 import { Text } from '@/components/ui/Text';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 export interface ErrorStateProps {
   /** Mensagem já traduzida para o usuário (ex.: `detail` do `ProblemDetails`). */
@@ -24,7 +25,7 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <View style={styles.container} accessibilityRole="alert">
-      <CircleAlert size={32} color={colors.textMuted} strokeWidth={1.75} />
+      <IconBox icon={CircleAlert} tone="muted" size="lg" />
       <View style={styles.texts}>
         <Text variant="heading" align="center">
           {title}

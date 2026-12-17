@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Card, Mono, Text } from '@/components/ui';
+import { Card, IconBox, Mono, Text } from '@/components/ui';
 import { colors, spacing } from '@/theme';
 
 import { describePlannedSet, formatRest } from '../logic/plannedSets';
@@ -20,9 +20,7 @@ export function WorkoutExerciseDetail({ exercise, position }: WorkoutExerciseDet
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
-        <Mono variant="body" color="textMuted">
-          {position}
-        </Mono>
+        <IconBox size="sm" label={String(position)} />
         <Text variant="bodyStrong" style={styles.name}>
           {exercise.exerciseName}
         </Text>
@@ -58,7 +56,7 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: spacing.sm,
   },
   name: {
@@ -66,7 +64,7 @@ const styles = StyleSheet.create({
   },
   sets: {
     gap: spacing.sm,
-    paddingTop: spacing.xs,
+    paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth * 2,
     borderTopColor: colors.border,
   },

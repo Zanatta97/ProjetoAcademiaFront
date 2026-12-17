@@ -54,7 +54,8 @@ export function WeightEntryRow({
       </View>
       {onDelete && (
         <IconButton
-          icon={<Trash2 size={18} color={colors.textMuted} />}
+          icon={Trash2}
+          tone="muted"
           accessibilityLabel={`Apagar o registro de ${formatDate(entryDate)}`}
           onPress={onDelete}
           disabled={deleteDisabled}

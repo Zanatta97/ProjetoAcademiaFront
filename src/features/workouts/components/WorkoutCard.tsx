@@ -66,7 +66,7 @@ export function WorkoutCard({
         <Button
           label="Iniciar"
           variant={plannedToday ? 'primary' : 'secondary'}
-          icon={<Play size={16} color={colors.textMain} />}
+          icon={Play}
           accessibilityLabel={`Iniciar ${workout.name}`}
           onPress={onStart}
           style={styles.start}

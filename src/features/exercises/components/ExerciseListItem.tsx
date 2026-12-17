@@ -45,7 +45,7 @@ export function ExerciseListItem({ exercise, onPress, selectMode = false }: Exer
         </View>
       </View>
       {selectMode ? (
-        <Plus size={20} color={colors.primary} />
+        <Plus size={20} color={colors.primaryText} />
       ) : (
         <ChevronRight size={20} color={colors.textMuted} />
       )}

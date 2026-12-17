@@ -15,8 +15,6 @@ import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
 import { colors, spacing } from '@/theme';
 
-const ICON_SIZE = 22;
-
 /** Progresso: atalhos (histórico de treinos, peso e IMC, cardio) e a evolução por exercício. */
 export default function ProgressScreen() {
   const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD);
@@ -51,7 +49,7 @@ export default function ProgressScreen() {
     if (items.length === 0) {
       return (
         <EmptyState
-          icon={<ChartLine size={32} color={colors.textMuted} strokeWidth={1.75} />}
+          icon={ChartLine}
           title="Nenhum exercício no período"
           message="Os exercícios aparecem aqui depois do primeiro treino enviado. Tente um período maior."
         />
@@ -88,7 +86,7 @@ export default function ProgressScreen() {
           }}
           tintColor={colors.primary}
           colors={[colors.primary]}
-          progressBackgroundColor={colors.card}
+          progressBackgroundColor={colors.elevated}
         />
       }
     >
@@ -98,21 +96,21 @@ export default function ProgressScreen() {
 
       <Card style={styles.shortcuts}>
         <ProgressShortcut
-          icon={<History size={ICON_SIZE} color={colors.primary} />}
+          icon={History}
           title="Histórico de treinos"
           description="Treinos enviados, com as séries e os recordes"
           onPress={() => router.push('/progress/sessions')}
         />
         <View style={styles.divider} />
         <ProgressShortcut
-          icon={<Scale size={ICON_SIZE} color={colors.primary} />}
+          icon={Scale}
           title="Peso e IMC"
           description="Registrar o peso e ver a evolução"
           onPress={() => router.push('/weight')}
         />
         <View style={styles.divider} />
         <ProgressShortcut
-          icon={<HeartPulse size={ICON_SIZE} color={colors.primary} />}
+          icon={HeartPulse}
           title="Cardio"
           description="Histórico dos cardios"
           onPress={() => router.push('/cardio/history')}
