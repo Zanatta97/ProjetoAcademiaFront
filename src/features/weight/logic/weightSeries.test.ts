@@ -1,7 +1,9 @@
 import type { WeightEntryResponse } from '../types';
 import { buildWeightSeries } from './weightSeries';
 
+let nextId = 1;
 const entry = (entryDate: string, weight: number): WeightEntryResponse => ({
+  id: nextId++,
   userId: 'u1',
   entryDate,
   weight,

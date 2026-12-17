@@ -28,7 +28,21 @@ const bmi: UserProfileBmiResponse = {
   bmi: 25.46,
 };
 
-const latestEntry: WeightEntryResponse = { userId: 'u1', entryDate: '2026-12-04', weight: 82.5 };
+const latestEntry: WeightEntryResponse = {
+  id: 1,
+  userId: 'u1',
+  entryDate: '2026-12-04',
+  weight: 82.5,
+};
+
+/** O que a API devolve antes do primeiro `PUT`: os padrões do domínio, sem altura. */
+const defaultProfile: UserProfileResponse = {
+  userId: 'u1',
+  heightCm: null,
+  weeklyCardioGoalMinutes: 0,
+  defaultRestTimeSeconds: 90,
+  timeZone: 'America/Sao_Paulo',
+};
 
 interface QueryState {
   isPending: boolean;
@@ -162,8 +176,9 @@ describe('ProfileScreen', () => {
     expect(await screen.findByText('Fuso horário inválido.')).toBeOnTheScreen();
   });
 
-  it('sem perfil salvo (404), mostra os padrões e permite salvar', async () => {
-    mockProfileState = loaded(null);
+  it('perfil nunca salvo: mostra os padrões que a API devolve e salva ao alterar', async () => {
+    mockProfileState = loaded(defaultProfile);
+    // Sem altura o IMC nem é consultado.
     mockBmiState = { ...loaded(null), isPending: true, isSuccess: false, data: undefined };
     mockWeightState = weightPages([]);
     await render(<ProfileScreen />);
@@ -171,17 +186,20 @@ describe('ProfileScreen', () => {
     expect(screen.getByLabelText('Altura (cm)')).toHaveDisplayValue('');
     expect(screen.getByLabelText('Descanso padrão (segundos)')).toHaveDisplayValue('90');
     expect(screen.getByLabelText('Meta semanal de cardio (min)')).toHaveDisplayValue('0');
-    expect(screen.getByLabelText('Fuso horário')).toHaveDisplayValue(
-      Intl.DateTimeFormat().resolvedOptions().timeZone,
-    );
+    expect(screen.getByLabelText('Fuso horário')).toHaveDisplayValue('America/Sao_Paulo');
     expect(screen.getByText('Informe a altura')).toBeOnTheScreen();
     expect(screen.getByText('Nenhum registro')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
 
+    await fireEvent.changeText(screen.getByLabelText('Altura (cm)'), '175');
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(mockMutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ heightCm: null, defaultRestTimeSeconds: 90 }),
-    );
+    expect(mockMutateAsync).toHaveBeenCalledWith({
+      heightCm: 175,
+      defaultRestTimeSeconds: 90,
+      weeklyCardioGoalMinutes: 0,
+      timeZone: 'America/Sao_Paulo',
+    });
   });
 
   it('com perfil sem alteração, o botão Salvar fica desabilitado', async () => {

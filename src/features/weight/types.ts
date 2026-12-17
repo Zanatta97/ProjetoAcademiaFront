@@ -6,11 +6,10 @@ export interface WeightEntryRequest {
   weight: number;
 }
 
-/**
- * Registro de peso. A API não devolve o `id`, então o app não consegue apagar um registro
- * (o `DELETE` é por id) — lacuna documentada no Planejamento.
- */
+/** Registro de peso: item do `GET` paginado e resposta do `POST` (201). */
 export interface WeightEntryResponse {
+  /** `long` na API; usado no `DELETE`. */
+  id: number;
   userId: string;
   /** `YYYY-MM-DD`. */
   entryDate: string;

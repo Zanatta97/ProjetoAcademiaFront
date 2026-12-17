@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, RefreshControl, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -46,10 +46,9 @@ export default function ProfileScreen() {
   const [saved, setSaved] = useState(false);
 
   const profileQuery = useProfileQuery();
-  const profile = profileQuery.data?.data ?? null;
-  const heightCm = profile?.heightCm ?? null;
+  const heightCm = profileQuery.data?.data.heightCm ?? null;
 
-  // Sem altura a API não calcula o IMC (responde erro): nem consulta.
+  // Sem altura a API não calcula o IMC (responde 400): nem consulta.
   const bmiQuery = useBmiQuery({ enabled: profileQuery.isSuccess && heightCm !== null });
   const weightQuery = useWeightEntriesQuery();
 
@@ -65,8 +64,6 @@ export default function ProfileScreen() {
     getOfflineNotice(profileQuery.data) ??
     getOfflineNotice(bmiQuery.data) ??
     getOfflineNotice(weightQuery.data?.pages.find((page) => page.fromCache));
-
-  const initialValues = useMemo(() => toProfileFormInput(profile), [profile]);
 
   const refreshing = profileQuery.isRefetching || bmiQuery.isRefetching || weightQuery.isRefetching;
   const refresh = () => {
@@ -141,8 +138,7 @@ export default function ProfileScreen() {
         <ProfileEditor
           // Dado novo do servidor (ex.: depois de salvar) remonta o formulário com os valores salvos.
           key={profileQuery.dataUpdatedAt}
-          initialValues={initialValues}
-          isNewProfile={profile === null}
+          initialValues={toProfileFormInput(profileQuery.data.data)}
           saved={saved}
           onSaved={() => setSaved(true)}
         />
@@ -155,14 +151,12 @@ export default function ProfileScreen() {
 
 interface ProfileEditorProps {
   initialValues: ProfileFormInput;
-  /** Perfil ainda não salvo na API: o botão fica liberado mesmo sem alteração (salva os padrões). */
-  isNewProfile: boolean;
   /** Último salvamento deu certo: mostra a confirmação enquanto o formulário não muda. */
   saved: boolean;
   onSaved: () => void;
 }
 
-function ProfileEditor({ initialValues, isNewProfile, saved, onSaved }: ProfileEditorProps) {
+function ProfileEditor({ initialValues, saved, onSaved }: ProfileEditorProps) {
   const updateMutation = useUpdateProfileMutation();
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -298,7 +292,7 @@ function ProfileEditor({ initialValues, isNewProfile, saved, onSaved }: ProfileE
         label="Salvar"
         onPress={() => void onSubmit()}
         loading={submitting}
-        disabled={!isDirty && !isNewProfile}
+        disabled={!isDirty}
         fullWidth
       />
     </Card>

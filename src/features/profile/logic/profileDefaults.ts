@@ -3,23 +3,17 @@ import { getDeviceTimeZone } from '@/utils/dates';
 import type { ProfileFormInput } from '../schemas';
 import type { UserProfileResponse } from '../types';
 
-/** Padrões do domínio (os mesmos da API) para o perfil que ainda não foi salvo. */
+/**
+ * Descanso padrão do domínio (o mesmo da API), para quando nem a ficha nem o perfil em cache
+ * informam o descanso.
+ */
 export const DEFAULT_REST_SECONDS = 90;
-export const DEFAULT_CARDIO_GOAL_MINUTES = 0;
 
 /**
- * Valores iniciais do formulário: os do perfil salvo, ou os padrões quando a API ainda não tem
- * perfil (`null`). O fuso padrão é o do aparelho.
+ * Valores iniciais do formulário a partir do perfil da API (salvo ou, antes do primeiro
+ * salvamento, os padrões que a API devolve). Fuso vazio cai no do aparelho.
  */
-export function toProfileFormInput(profile: UserProfileResponse | null): ProfileFormInput {
-  if (!profile) {
-    return {
-      heightCm: '',
-      defaultRestTimeSeconds: String(DEFAULT_REST_SECONDS),
-      weeklyCardioGoalMinutes: String(DEFAULT_CARDIO_GOAL_MINUTES),
-      timeZone: getDeviceTimeZone(),
-    };
-  }
+export function toProfileFormInput(profile: UserProfileResponse): ProfileFormInput {
   return {
     heightCm: profile.heightCm == null ? '' : String(profile.heightCm),
     defaultRestTimeSeconds: String(profile.defaultRestTimeSeconds),

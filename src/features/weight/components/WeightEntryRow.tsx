@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
+import { Trash2 } from 'lucide-react-native';
 
-import { Mono, Text } from '@/components/ui';
+import { IconButton, Mono, Text } from '@/components/ui';
 import { colors, spacing } from '@/theme';
 import { formatDate, formatWeekday } from '@/utils/dates';
 import { formatWeight } from '@/utils/format';
@@ -11,30 +12,54 @@ export interface WeightEntryRowProps {
   weightKg: number;
   /** Peso do registro anterior (mais antigo), para mostrar a variação. */
   previousWeightKg?: number;
+  /** Sem callback, a linha não mostra o botão de apagar. */
+  onDelete?: () => void;
+  /** Desabilita o botão de apagar (ex.: outra exclusão em andamento). */
+  deleteDisabled?: boolean;
 }
 
-/** Linha do histórico de peso: data, dia da semana, peso e variação em relação ao anterior. */
-export function WeightEntryRow({ entryDate, weightKg, previousWeightKg }: WeightEntryRowProps) {
+/**
+ * Linha do histórico de peso: data, dia da semana, peso, variação em relação ao anterior e o botão
+ * de apagar.
+ */
+export function WeightEntryRow({
+  entryDate,
+  weightKg,
+  previousWeightKg,
+  onDelete,
+  deleteDisabled = false,
+}: WeightEntryRowProps) {
   const delta =
     previousWeightKg === undefined ? null : Math.round((weightKg - previousWeightKg) * 100) / 100;
 
   return (
-    <View style={styles.row} accessible>
-      <View style={styles.date}>
-        <Text variant="bodyStrong">{formatDate(entryDate)}</Text>
-        <Text variant="caption" color="textMuted">
-          {formatWeekday(entryDate)}
-        </Text>
+    <View style={styles.row}>
+      {/* Só a informação é agrupada para o leitor de tela; o botão fica acessível à parte. */}
+      <View style={styles.info} accessible>
+        <View style={styles.date}>
+          <Text variant="bodyStrong">{formatDate(entryDate)}</Text>
+          <Text variant="caption" color="textMuted">
+            {formatWeekday(entryDate)}
+          </Text>
+        </View>
+        <View style={styles.values}>
+          <Mono>{formatWeight(weightKg)}</Mono>
+          {delta !== null && (
+            <Mono variant="small" color="textMuted">
+              {delta > 0 ? '+' : delta < 0 ? '−' : '±'}
+              {formatWeight(Math.abs(delta))}
+            </Mono>
+          )}
+        </View>
       </View>
-      <View style={styles.values}>
-        <Mono>{formatWeight(weightKg)}</Mono>
-        {delta !== null && (
-          <Mono variant="small" color="textMuted">
-            {delta > 0 ? '+' : delta < 0 ? '−' : '±'}
-            {formatWeight(Math.abs(delta))}
-          </Mono>
-        )}
-      </View>
+      {onDelete && (
+        <IconButton
+          icon={<Trash2 size={18} color={colors.textMuted} />}
+          accessibilityLabel={`Apagar o registro de ${formatDate(entryDate)}`}
+          onPress={onDelete}
+          disabled={deleteDisabled}
+        />
+      )}
     </View>
   );
 }
@@ -43,10 +68,16 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.xs,
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth * 2,
     borderBottomColor: colors.border,
+  },
+  info: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   date: {
     flex: 1,

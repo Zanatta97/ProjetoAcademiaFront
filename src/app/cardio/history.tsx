@@ -57,7 +57,7 @@ export default function CardioHistoryScreen() {
       </View>
       <FlatList<CardioSessionResponse>
         data={sessions}
-        keyExtractor={(item, index) => `${item.startedAt}-${index}`}
+        keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
           <CardioHistoryRow startedAt={item.startedAt} finishedAt={item.finishedAt} />
         )}
