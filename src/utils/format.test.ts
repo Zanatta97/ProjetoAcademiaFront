@@ -1,4 +1,4 @@
-import { formatDuration, formatWeight } from '@/utils/format';
+import { formatCompactNumber, formatDuration, formatWeight } from '@/utils/format';
 
 describe('formatWeight', () => {
   it.each([
@@ -37,5 +37,17 @@ describe('formatDuration', () => {
     expect(formatDuration(90.9)).toBe('01:30');
     expect(formatDuration(-5)).toBe('00:00');
     expect(formatDuration(Number.NaN)).toBe('00:00');
+  });
+});
+
+describe('formatCompactNumber', () => {
+  it.each([
+    [0, '0'],
+    [850.4, '850'],
+    [1500, '1,5 mil'],
+    [12000, '12 mil'],
+    [Number.NaN, '0'],
+  ])('%p → %p', (value, expected) => {
+    expect(formatCompactNumber(value)).toBe(expected);
   });
 });

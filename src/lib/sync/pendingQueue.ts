@@ -43,7 +43,12 @@ export const pendingUploadKeys = {
 };
 
 /** Consultas que mudam quando uma sessão chega à API. */
-const SYNCED_QUERY_KEYS = [['dashboard'], ['workoutSessions'], ['cardioSessions']] as const;
+const SYNCED_QUERY_KEYS = [
+  ['dashboard'],
+  ['workoutSessions'],
+  ['cardioSessions'],
+  ['exerciseProgress'],
+] as const;
 
 export interface SentUpload {
   clientId: string;

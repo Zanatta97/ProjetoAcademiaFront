@@ -42,6 +42,7 @@ describe('summarizeSession', () => {
   it('com a resposta, usa os números e os recordes da API', () => {
     const response: WorkoutSessionResponse = {
       ...payload,
+      id: 501,
       durationSeconds: 2730,
       totalVolumeKg: 640,
       sets: payload.sets.map((set, index) => ({

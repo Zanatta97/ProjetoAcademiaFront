@@ -16,7 +16,9 @@ import {
   ScreenHeader,
   Text,
 } from '@/components/ui';
+import { WeightChartCard } from '@/features/weight/components/WeightChartCard';
 import { WeightEntryRow } from '@/features/weight/components/WeightEntryRow';
+import { buildWeightSeries } from '@/features/weight/logic/weightSeries';
 import { useCreateWeightEntryMutation, useWeightEntriesQuery } from '@/features/weight/queries';
 import {
   weightEntrySchema,
@@ -91,6 +93,7 @@ export default function WeightScreen() {
             <View style={styles.listHeader}>
               {offlineNotice && <Banner tone="offline" message={offlineNotice} />}
               <NewWeightEntryForm />
+              {entries.length > 0 && <WeightChartCard points={buildWeightSeries(entries)} />}
               {entries.length > 0 && (
                 <Text variant="label" color="textMuted">
                   Registros

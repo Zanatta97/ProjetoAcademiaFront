@@ -1,19 +1,39 @@
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, RefreshControl, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dumbbell, HeartPulse } from 'lucide-react-native';
 
-import { Button, Card, Screen, Text } from '@/components/ui';
+import { Banner, Button, ErrorState, LoadingState, Screen, Text } from '@/components/ui';
 import { elapsedSeconds } from '@/features/cardio/logic/elapsed';
 import { useActiveCardioStore } from '@/features/cardio/store';
+import { DailyVolumeChart } from '@/features/dashboard/components/DailyVolumeChart';
+import { WeekDaysStrip } from '@/features/dashboard/components/WeekDaysStrip';
+import { WeekNavigator } from '@/features/dashboard/components/WeekNavigator';
+import { WeekSummaryCard } from '@/features/dashboard/components/WeekSummaryCard';
+import { buildWeekDays, volumeByDay, workoutsPlannedFor } from '@/features/dashboard/logic/days';
+import {
+  addDays,
+  dayOfWeekOf,
+  describeWeekOffset,
+  formatWeekRange,
+  greeting,
+  nextWeekStart,
+  todayInTimeZone,
+  weeksBetween,
+} from '@/features/dashboard/logic/week';
+import { useWeeklyDashboardQuery } from '@/features/dashboard/queries';
+import type { WeeklyDashboardResponse } from '@/features/dashboard/types';
 import { InProgressCard } from '@/features/sessions/components/InProgressCard';
 import {
   PendingUploadsCard,
   type PendingUploadItem,
 } from '@/features/sessions/components/PendingUploadsCard';
 import { useActiveSessionStore } from '@/features/sessions/store';
+import { WorkoutCard } from '@/features/workouts/components/WorkoutCard';
 import { useNow } from '@/hooks/useNow';
+import { getErrorMessage } from '@/lib/http/problemDetails';
+import { getOfflineNotice } from '@/lib/query/cachedQuery';
 import {
   discardPendingUpload,
   pendingUploadKeys,
@@ -22,6 +42,7 @@ import {
   type ProcessResult,
 } from '@/lib/sync/pendingQueue';
 import { colors, spacing } from '@/theme';
+import { getDeviceTimeZone } from '@/utils/dates';
 
 const KIND_LABELS = { workout: 'Treino', cardio: 'Cardio' } as const;
 
@@ -44,9 +65,15 @@ function describeSyncResult(result: ProcessResult): string | null {
   return null;
 }
 
+const openWorkout = (id: number) =>
+  router.push({ pathname: '/workouts/[id]', params: { id: String(id) } });
+
+const startWorkout = (id: number) =>
+  router.push({ pathname: '/session/active', params: { workoutId: String(id) } });
+
 /**
- * Início. Por enquanto: retomar o treino ou o cardio em andamento, envios pendentes e o atalho do cardio. O
- * dashboard semanal entra no topo desta tela na próxima entrega.
+ * Início: retomar o treino ou o cardio em andamento, envios pendentes e o atalho do cardio no topo;
+ * abaixo, o dashboard da semana (navegável para trás, sem passar da atual) e o treino de hoje.
  */
 export default function HomeScreen() {
   const queryClient = useQueryClient();
@@ -55,6 +82,13 @@ export default function HomeScreen() {
   const pending = usePendingUploads();
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const now = useNow(1000, session !== null || cardio !== null);
+
+  /** Segunda da semana mostrada; `null` é a semana atual. */
+  const [weekStart, setWeekStart] = useState<string | null>(null);
+  const weekQuery = useWeeklyDashboardQuery(weekStart);
+  // A semana atual define o limite do "›". Com `weekStart` nulo é a mesma consulta (mesma chave).
+  const currentWeekQuery = useWeeklyDashboardQuery(null);
+  const currentWeekStart = currentWeekQuery.data?.data.weekStart;
 
   useFocusEffect(
     useCallback(() => {
@@ -92,10 +126,74 @@ export default function HomeScreen() {
     );
   };
 
+  const dashboard = weekQuery.data?.data;
+  const shownWeekStart = weekStart ?? dashboard?.weekStart ?? null;
+  const isCurrentWeek = weekStart === null;
+
+  const goPrevious = () => {
+    if (shownWeekStart) {
+      setWeekStart(addDays(shownWeekStart, -7));
+    }
+  };
+  const goNext = () => {
+    if (weekStart) {
+      setWeekStart(nextWeekStart(weekStart, currentWeekStart));
+    }
+  };
+
+  const rangeLabel = dashboard
+    ? formatWeekRange(dashboard.weekStart, dashboard.weekEnd)
+    : weekStart
+      ? formatWeekRange(weekStart, addDays(weekStart, 6))
+      : null;
+  const weekCaption =
+    weekStart === null
+      ? describeWeekOffset(0)
+      : currentWeekStart
+        ? describeWeekOffset(weeksBetween(weekStart, currentWeekStart))
+        : 'Semana anterior';
+
+  const offlineNotice = getOfflineNotice(weekQuery.data);
+
+  const renderDashboard = () => {
+    if (weekQuery.isPending) {
+      return <LoadingState message="Carregando a semana" />;
+    }
+    if (!dashboard) {
+      return (
+        <ErrorState
+          title="Não foi possível carregar a semana"
+          message={getErrorMessage(weekQuery.error)}
+          onRetry={() => void weekQuery.refetch()}
+          retrying={weekQuery.isFetching}
+        />
+      );
+    }
+    return (
+      <WeekDashboard
+        dashboard={dashboard}
+        isCurrentWeek={isCurrentWeek}
+        refreshError={weekQuery.isError ? getErrorMessage(weekQuery.error) : null}
+      />
+    );
+  };
+
   return (
-    <Screen scrollable contentStyle={styles.content}>
+    <Screen
+      scrollable
+      contentStyle={styles.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={weekQuery.isRefetching}
+          onRefresh={() => void weekQuery.refetch()}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+          progressBackgroundColor={colors.card}
+        />
+      }
+    >
       <Text variant="title" accessibilityRole="header">
-        Início
+        {greeting(new Date().getHours())}
       </Text>
 
       {session && (
@@ -148,17 +246,73 @@ export default function HomeScreen() {
         />
       )}
 
-      {/* Espaço do dashboard semanal (próxima entrega). */}
-      <Card style={styles.dashboard}>
-        <Text variant="label" color="textMuted">
-          Sua semana
-        </Text>
-        <Text color="textMuted">
-          O resumo da semana (treinos, volume e cardio) aparece aqui em breve.
-        </Text>
-      </Card>
+      <WeekNavigator
+        rangeLabel={rangeLabel}
+        caption={weekCaption}
+        isCurrentWeek={isCurrentWeek}
+        canGoPrevious={shownWeekStart !== null}
+        canGoNext={!isCurrentWeek}
+        onPrevious={goPrevious}
+        onNext={goNext}
+      />
+      {offlineNotice && <Banner tone="offline" message={offlineNotice} />}
+      {renderDashboard()}
       <View style={styles.spacer} />
     </Screen>
+  );
+}
+
+interface WeekDashboardProps {
+  dashboard: WeeklyDashboardResponse;
+  isCurrentWeek: boolean;
+  /** Erro da última recarga, com a semana já na tela. */
+  refreshError: string | null;
+}
+
+/** O dashboard de uma semana já carregada. */
+function WeekDashboard({ dashboard, isCurrentWeek, refreshError }: WeekDashboardProps) {
+  const today = todayInTimeZone(dashboard.timeZone || getDeviceTimeZone());
+  const days = buildWeekDays(dashboard.days, today);
+  const plannedToday = isCurrentWeek
+    ? workoutsPlannedFor(dashboard.days, dashboard.weeklyWorkouts, today)
+    : [];
+
+  return (
+    <View style={styles.dashboard}>
+      {refreshError && <Banner message={refreshError} />}
+      <WeekSummaryCard
+        workoutsCompleted={dashboard.workouts.completed}
+        workoutsPlanned={dashboard.workouts.planned}
+        volumeKg={dashboard.weekTotalVolumeKg}
+        previousVolumeKg={dashboard.previousWeekTotalVolumeKg}
+        cardioMinutes={dashboard.cardioProgress.minutesCompleted}
+        cardioGoalMinutes={dashboard.cardioProgress.goalMinutes}
+        activeTimeSeconds={dashboard.totalActiveTimeSeconds}
+      />
+      <WeekDaysStrip days={days} />
+      <DailyVolumeChart data={volumeByDay(days)} />
+
+      {isCurrentWeek && (
+        <View style={styles.section}>
+          <Text variant="label" color="textMuted" accessibilityRole="header">
+            Treino de hoje
+          </Text>
+          {plannedToday.length > 0 ? (
+            plannedToday.map((workout) => (
+              <WorkoutCard
+                key={workout.id}
+                workout={workout}
+                today={dayOfWeekOf(today)}
+                onPress={() => openWorkout(workout.id)}
+                onStart={() => startWorkout(workout.id)}
+              />
+            ))
+          ) : (
+            <Text color="textMuted">Nenhuma ficha planejada para hoje. Dia de descanso.</Text>
+          )}
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -167,7 +321,10 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   dashboard: {
-    gap: spacing.xs,
+    gap: spacing.lg,
+  },
+  section: {
+    gap: spacing.md,
   },
   spacer: {
     height: spacing.lg,
