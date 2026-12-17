@@ -15,6 +15,7 @@ import {
   Screen,
   Text,
 } from '@/components/ui';
+import { AppearanceCard } from '@/features/profile/components/AppearanceCard';
 import { BodyStatsCard } from '@/features/profile/components/BodyStatsCard';
 import { toProfileFormInput } from '@/features/profile/logic/profileDefaults';
 import { useBmiQuery, useProfileQuery, useUpdateProfileMutation } from '@/features/profile/queries';
@@ -28,7 +29,7 @@ import { useWeightEntriesQuery } from '@/features/weight/queries';
 import { useAuthStore } from '@/lib/auth/authStore';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors, useThemeStore } from '@/theme';
 import { getDeviceTimeZone } from '@/utils/dates';
 import { formatDuration } from '@/utils/format';
 import { applyFieldErrors } from '@/utils/formErrors';
@@ -42,6 +43,7 @@ const FIELDS = [
 ] as const;
 
 export default function ProfileScreen() {
+  const colors = useColors();
   const email = useAuthStore((state) => state.email);
   const [saved, setSaved] = useState(false);
 
@@ -102,6 +104,7 @@ export default function ProfileScreen() {
           onRetry={() => void profileQuery.refetch()}
           retrying={profileQuery.isFetching}
         />
+        <AppearanceSection />
         <SignOutButton />
       </Screen>
     );
@@ -142,6 +145,8 @@ export default function ProfileScreen() {
           saved={saved}
           onSaved={() => setSaved(true)}
         />
+
+        <AppearanceSection />
 
         <SignOutButton />
       </Screen>
@@ -296,6 +301,19 @@ function ProfileEditor({ initialValues, saved, onSaved }: ProfileEditorProps) {
         fullWidth
       />
     </Card>
+  );
+}
+
+/** Preferência do aparelho: aparece mesmo quando o perfil não carregou. */
+function AppearanceSection() {
+  const mode = useThemeStore((state) => state.mode);
+  const setMode = useThemeStore((state) => state.setMode);
+
+  return (
+    <AppearanceCard
+      lightMode={mode === 'light'}
+      onChangeLightMode={(enabled) => setMode(enabled ? 'light' : 'dark')}
+    />
   );
 }
 

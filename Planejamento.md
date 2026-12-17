@@ -22,8 +22,9 @@ lista o contrato real, tirado dos DTOs da `Application`.
 | Tokens | `expo-secure-store` | Criptografado no Keystore do Android. Token nunca fica no SQLite |
 | Banco local | `expo-sqlite` direto, SQL à mão, migrations versionadas por `PRAGMA user_version` | Poucas tabelas; SQL explícito deixa a fila de sincronização legível |
 | Estilo | `StyleSheet` + tokens em `src/theme` | Sem configuração de build; tokens são os do planejamento geral |
+| Modo claro/escuro | `useThemeStore` (Zustand) + `expo-sqlite/kv-store`, padrão escuro | Leitura síncrona antes do primeiro desenho, sem dependência nova. Ver "Modo claro e escuro" |
 | Formulários | react-hook-form + zod (`@hookform/resolvers`) | A ficha tem validação aninhada (exercícios → séries → faixa de reps) |
-| Gráficos | `react-native-gifted-charts` (+ `react-native-svg`, `expo-linear-gradient`, que já estavam no projeto) | Barra e linha, que é o que o dashboard e o progresso pedem. Tema escuro em `theme/charts.ts` (`chartTheme`); nos testes, o dublê `__mocks__/react-native-gifted-charts.tsx` troca o gráfico por uma `View` com os valores |
+| Gráficos | `react-native-gifted-charts` (+ `react-native-svg`, `expo-linear-gradient`, que já estavam no projeto) | Barra e linha, que é o que o dashboard e o progresso pedem. Cores em `useTheme().charts` e medidas em `chartLayout` (`theme/charts.ts`); nos testes, o dublê `__mocks__/react-native-gifted-charts.tsx` troca o gráfico por uma `View` com os valores |
 | Fontes | `expo-font` + `@expo-google-fonts/inter` e `@expo-google-fonts/jetbrains-mono` | Inter no texto, JetBrains Mono nos números |
 | `ClientId` | `expo-crypto` (`randomUUID`) | GUID gerado no aparelho ao iniciar treino ou cardio |
 | Datas | `Intl` do Hermes + funções em `src/utils/dates.ts` | Sem biblioteca de data |
@@ -110,7 +111,7 @@ ProjetoAcademiaFront/
 ├── .prettierrc
 ├── jest.config.js
 ├── tsconfig.json              (strict, alias @/* → src/*)
-├── __mocks__/                 (dublês de pacotes no Jest: react-native-gifted-charts)
+├── __mocks__/                 (dublês de pacotes no Jest: react-native-gifted-charts, expo-sqlite/kv-store)
 ├── assets/                    (images: ícones, splash e logo; sounds/rest_end.wav)
 └── src/
     ├── app/                   (rotas do Expo Router — só composição de tela)
@@ -166,7 +167,8 @@ ProjetoAcademiaFront/
     │   ├── sync/              (pendingQueue.ts, pendingStore.ts, useSyncTriggers.ts — fila de envio)
     │   ├── notifications/     (canal, permissão, agendar/cancelar o aviso; bipe e vibração no app)
     │   └── query/             (queryClient.ts, cachedQuery.ts)
-    ├── theme/                 (colors.ts, typography.ts, spacing.ts, fonts.ts, charts.ts, index.ts)
+    ├── theme/                 (colors.ts, tones.ts, typography.ts, spacing.ts, fonts.ts, charts.ts,
+    │                           themeStore.ts, themeStorage.ts, useTheme.ts, useSystemTheme.ts, index.ts)
     └── utils/                 (dates.ts, format.ts, number.ts, uuid.ts, formErrors.ts, chart.ts)
 ```
 
@@ -195,7 +197,8 @@ tela (src/app)  →  hook (features/*/queries.ts)  →  api (features/*/api.ts) 
 
 - `PascalCase`, um componente por arquivo, `export function`, props em `interface XxxProps`.
 - Nada de `any`. Retornos da API tipados por `types.ts`.
-- Estilo por `StyleSheet.create` no fim do arquivo, sempre com tokens de `@/theme`. Cor solta no
+- Estilo por `StyleSheet.create` no fim do arquivo, sempre com tokens de `@/theme`; com cor, dentro de
+  `createStyles` e lido por `useThemedStyles`. Cor solta no
   componente é proibida: hex e transparência (`withAlpha`) só existem dentro de `src/theme`.
 - Número de carga, repetição e tempo usa o componente `Mono` (JetBrains Mono, `tabular-nums`).
 - Cores semânticas (`success`, `warmup`, `failure`, `amber`, `pr`) só em feedback de treino.
@@ -204,43 +207,73 @@ tela (src/app)  →  hook (features/*/queries.ts)  →  api (features/*/api.ts) 
 ## Design system
 
 Tokens em `src/theme`, importados de `@/theme`. A estrutura visual é a do protótipo (ícones em caixas
-de tom suave, selos, bordas finas, campos mais escuros que o card, cor só onde informa). **As cores
+de tom suave, selos, bordas finas, campos destacados do card, cor só onde informa). **As cores
 divergem do planejamento geral por decisão do usuário:** fundo preto em vez do grafite azulado,
 neutros sem azul e botões só com borda e texto. Onde os dois falarem de cor, vale este documento.
 
+### Modo claro e escuro
+
+- Padrão **escuro**; o app não segue o modo do sistema. A troca é no Perfil, seção "Aparência",
+  interruptor "Modo claro", e vale na hora em todas as telas, inclusive login e cadastro.
+- A escolha é do aparelho, não da conta: fica no `expo-sqlite/kv-store` (chave `theme.mode`), arquivo
+  separado do banco do app, então o logout não apaga. A leitura é síncrona, na criação do
+  `useThemeStore`, e acontece antes do primeiro desenho. Falha de leitura cai no escuro.
+- **Componente nunca importa paleta.** `colors.ts` não é exportado por `@/theme` e o ESLint
+  (`no-restricted-imports`) barra `@/theme/colors`. A cor vem de um hook, sem provider:
+
+| Hook | Uso |
+|---|---|
+| `useThemedStyles(createStyles)` | Estilo com cor. `createStyles = (colors: Palette) => StyleSheet.create({...})` fica no módulo, no fim do arquivo; o resultado é guardado por modo |
+| `useColors()` | Cor por prop: ícone, `ActivityIndicator`, `RefreshControl`, `Switch`, cursor |
+| `useTheme()` | `mode`, `colors`, `charts` (cores dos gráficos) e `gradients` |
+| `useThemeStore` | Ler e trocar o modo (`setMode`) |
+
+- Estilo sem cor continua em `StyleSheet.create` direto no módulo. Constante de módulo guarda **nome
+  de token**, nunca a cor (ex.: `tones.ts`).
+- `useSystemTheme` (só no `_layout` raiz) leva o modo para o sistema: `Appearance.setColorScheme`
+  (diálogos e menus nativos) e fundo da janela (`expo-system-ui`). A `StatusBar` acompanha.
+- `userInterfaceStyle` continua `dark` no `app.config.ts`: vale só até o JavaScript carregar, sobre a
+  splash, que é preta nos dois modos.
+
 ### Cores (`colors.ts`)
 
-Só tema escuro, por enquanto. Cada token tem nome de função, para um tema claro trocar o valor sem
-mexer nas telas.
+Duas paletas com as mesmas chaves (o tipo `Palette` garante). Cada token tem nome de função.
 
-| Token | Valor | Uso |
-|---|---|---|
-| `bg` | `#000000` | Fundo das telas |
-| `navBar` | `#0D0D0D` | Barra de abas |
-| `card` | `#121212` | Cards |
-| `inset` | `#0A0A0A` | Faixa rebaixada no card (cabeçalho das séries, rodapé, detalhe expandido) |
-| `elevated` | `#1F1F1F` | O que flutua: timer de descanso, indicador de recarga, popup |
-| `field` | `#0A0A0A` | Campo de texto |
-| `control` / `controlPressed` / `controlBorder` | `#1C1C1C` / `#2B2B2B` / `#3A3A3A` | Botão, chip e caixa neutra: fundo, pressionado e borda |
-| `track`, `switchThumb` | `#2E2E2E`, `#F5F5F5` | Trilho da barra de progresso e do interruptor; botão do interruptor |
-| `chartBarMuted` | `#6B6B6B` | Barras do gráfico que não são a de hoje |
-| `border` | `#262626` | Borda de card e divisória |
-| `textMain` / `textMuted` | `#F5F5F5` / `#A3A3A3` | Texto principal e secundário |
-| `onAccent` | `#0A0A0A` | Texto e ícone sobre `success` ou `amber` cheios |
-| `primary` / `primaryText` | `#0066FF` / `#4D94FF` | Borda, preenchimento e gráfico / texto e ícone azuis |
-| `amber`, `amberDeep` | `#F59E0B`, `#D97706` | Descanso rodando e recorde; fim do gradiente de recorde |
-| `success` | `#22C55E` | Série concluída, dia feito, descanso terminado, volume que subiu |
-| `warmup` | `#EAB308` | Aquecimento |
-| `failure` / `failureText` | `#EF4444` / `#F87171` | Drop e ação destrutiva: borda / texto e ícone |
-| `pr`, `biset` | `#3B82F6`, `#8B5CF6` | Reservados, sem uso hoje |
+| Token | Escuro | Claro | Uso |
+|---|---|---|---|
+| `bg` | `#000000` | `#F5F5F5` | Fundo das telas |
+| `navBar` | `#0D0D0D` | `#FFFFFF` | Barra de abas |
+| `card` | `#121212` | `#FFFFFF` | Cards |
+| `inset` | `#0A0A0A` | `#FAFAFA` | Faixa rebaixada no card (cabeçalho das séries, rodapé, detalhe expandido) |
+| `elevated` | `#1F1F1F` | `#FFFFFF` | O que flutua: timer de descanso, indicador de recarga, popup |
+| `field` | `#0A0A0A` | `#FFFFFF` | Campo de texto |
+| `control` | `#1C1C1C` | `#F0F0F0` | Fundo de botão, chip e caixa neutra |
+| `controlPressed` | `#2B2B2B` | `#E0E0E0` | O mesmo, pressionado |
+| `controlBorder` | `#3A3A3A` | `#C9C9C9` | Borda de controle |
+| `track` | `#2E2E2E` | `#C8C8C8` | Trilho da barra de progresso e do interruptor |
+| `switchThumb` | `#F5F5F5` | `#FFFFFF` | Botão do interruptor |
+| `chartBarMuted` | `#6B6B6B` | `#8A8A8A` | Barras do gráfico que não são a de hoje |
+| `border` | `#262626` | `#E2E2E2` | Borda de card e divisória |
+| `textMain` | `#F5F5F5` | `#171717` | Texto principal |
+| `textMuted` | `#A3A3A3` | `#595959` | Texto secundário |
+| `onAccent` | `#0A0A0A` | `#0A0A0A` | Texto e ícone sobre `success` cheio e sobre o gradiente de recorde |
+| `primary` / `primaryText` | `#0066FF` / `#4D94FF` | `#0066FF` / `#0050C8` | Ação e navegação |
+| `amber` / `amberText` | `#F59E0B` / `#F59E0B` | `#CC6D00` / `#9C4A00` | Descanso rodando e recorde |
+| `success` / `successText` | `#22C55E` / `#22C55E` | `#159A46` / `#13682F` | Série concluída, dia feito, descanso terminado, volume que subiu |
+| `warmup` / `warmupText` | `#EAB308` / `#EAB308` | `#A17C00` / `#6B5200` | Aquecimento |
+| `failure` / `failureText` | `#EF4444` / `#F87171` | `#DC2626` / `#B01C1C` | Drop e ação destrutiva |
+| `pr`, `biset` | `#3B82F6`, `#8B5CF6` | `#2563EB`, `#7C3AED` | Reservados, sem uso hoje |
 
-- `primarySoft`/`primaryBorder` (e os pares de `amber`, `success`, `warmup`, `failure`) são a mesma
-  cor a 15% e 45%: fundo e borda de selos, caixas de ícone e estados.
+- `x` é borda, preenchimento e gráfico; `xText` é texto e ícone. `Text` e `Mono` só aceitam token de
+  texto (`TextColorToken`): `amber` e `success` puros não têm contraste de texto no claro.
+- O gradiente de recorde (`#F59E0B` → `#D97706`) e a cor da notificação (`notificationColor`, que é o
+  sistema quem desenha) são iguais nos dois modos.
+- `primarySoft`/`primaryBorder` (e os pares de `amber`, `success`, `warmup`, `failure`) são a
+  cor com transparência: fundo e borda de selos, caixas de ícone e estados.
 - `tones.ts` junta fundo, borda e conteúdo de cada tom (`neutral`, `muted`, `primary`, `amber`,
   `success`, `warmup`, `failure`) e é a prop `tone` de `Badge` e `IconBox`.
-- Texto sempre com contraste ≥ 4,5:1 na superfície em que aparece. `primary` e `failure` não chegam a
-  isso nas superfícies de controle: para texto e ícone, use `primaryText` e `failureText`. Borda que
-  comunica estado e gráfico, ≥ 3:1.
+- Texto com contraste ≥ 4,5:1 em toda superfície e sobre os fundos suaves; borda que comunica estado e
+  gráfico, ≥ 3:1. `colors.test.ts` confere as duas paletas.
 - Estados: **selecionado** tem borda `primary`, fundo `primarySoft` e texto `primaryText`;
   **concluído** tem fundo `successSoft` na linha e `success` cheio no ✓ e no dia; **hoje** tem fundo
   `primarySoft` com borda.
@@ -249,8 +282,8 @@ mexer nas telas.
 
 Imagens da marca em `assets/images`: `icon.png`, `android-icon-*.png` (adaptativo, com o desenho
 dentro do círculo seguro de 66/108), `splash-icon.png`, `notification-icon.png` (silhueta branca sem
-margem, legível em 24dp) e `logo.png` (transparente, para usar dentro do app). O fundo nativo é
-preto (`#000000`).
+margem, legível em 24dp) e `logo.png` (transparente, para usar dentro do app; funciona sobre o
+fundo preto e o claro). O fundo nativo (splash e janela antes do JavaScript) é preto (`#000000`).
 
 | Item | Valor |
 |---|---|
@@ -259,7 +292,7 @@ preto (`#000000`).
 | Texto (Inter) | `display` 40, `title` 28, `heading` 18, `body` 15, `bodyStrong` 15, `caption` 13, `label` 11 em caixa alta |
 | Números (JetBrains Mono, `tabular-nums`) | `display` 56, `large` 28, `body` 15, `small` 13 |
 | Pesos | Inter 400/500/600/700, JetBrains Mono 500/700. No Android o peso vem do `fontFamily`, nunca do `fontWeight` |
-| Gradiente | Só no card de recorde (`gradients.record`), a 135° = `start {0,0}` → `end {1,1}` |
+| Gradiente | Só no card de recorde (`useTheme().gradients.record`), a 135° = `start {0,0}` → `end {1,1}` |
 | Toque | mínimo 44×44; pressionado em `controlPressed` (botão, chip, controle) ou com opacidade 0,7 (linha e link); desabilitado com opacidade 0,45 |
 | Botão | Sempre fundo `control` com borda fina; a variante muda borda e conteúdo: `primary` (azul), `secondary` (neutro), `danger` (vermelho, só ação destrutiva de treino) |
 | Ícone em `Button`, `IconButton`, `IconBox`, `Badge` e `EmptyState` | Passe o componente (`icon={Play}`), não o elemento: tamanho e cor são do componente de UI |

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
 
 import { Mono } from '@/components/ui/Mono';
-import { colors, radius, tones, type Tone } from '@/theme';
+import { radius, tones, useColors, type Tone } from '@/theme';
 
 export type IconBoxSize = 'sm' | 'md' | 'lg';
 
@@ -20,6 +20,7 @@ const ICON_SIZES: Record<IconBoxSize, number> = { sm: 16, md: 20, lg: 28 };
 
 /** Caixa arredondada de tom suave com um ícone ou número curto. Decorativa: o texto fica ao lado. */
 export function IconBox({ tone = 'primary', size = 'md', icon: Icon, label }: IconBoxProps) {
+  const colors = useColors();
   const { surface, border, content } = tones[tone];
 
   return (

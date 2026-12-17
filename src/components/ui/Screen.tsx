@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme';
+import { spacing, useThemedStyles, type Palette } from '@/theme';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -38,6 +38,7 @@ export function Screen({
   refreshControl,
   testID,
 }: ScreenProps) {
+  const styles = useThemedStyles(createStyles);
   const innerStyle = [padded && styles.padded, contentStyle];
 
   return (
@@ -57,21 +58,22 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  fill: {
-    flex: 1,
-    gap: spacing.md,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    gap: spacing.md,
-  },
-  padded: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.bg,
+    },
+    fill: {
+      flex: 1,
+      gap: spacing.md,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      gap: spacing.md,
+    },
+    padded: {
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.lg,
+    },
+  });

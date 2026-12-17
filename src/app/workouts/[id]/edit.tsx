@@ -19,9 +19,10 @@ import { useUpdateWorkoutMutation, useWorkoutQuery } from '@/features/workouts/q
 import type { WorkoutResponse } from '@/features/workouts/types';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 export default function EditWorkoutScreen() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const workoutId = Number(id);
   const validId = Number.isSafeInteger(workoutId) && workoutId > 0;

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
 
 import { IconButton, Mono, Text } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { spacing, useThemedStyles, type Palette } from '@/theme';
 import { formatDate, formatWeekday } from '@/utils/dates';
 import { formatWeight } from '@/utils/format';
 
@@ -29,6 +29,7 @@ export function WeightEntryRow({
   onDelete,
   deleteDisabled = false,
 }: WeightEntryRowProps) {
+  const styles = useThemedStyles(createStyles);
   const delta =
     previousWeightKg === undefined ? null : Math.round((weightKg - previousWeightKg) * 100) / 100;
 
@@ -65,27 +66,28 @@ export function WeightEntryRow({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth * 2,
-    borderBottomColor: colors.border,
-  },
-  info: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  date: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  values: {
-    alignItems: 'flex-end',
-    gap: spacing.xxs,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingVertical: spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth * 2,
+      borderBottomColor: colors.border,
+    },
+    info: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    date: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+    values: {
+      alignItems: 'flex-end',
+      gap: spacing.xxs,
+    },
+  });

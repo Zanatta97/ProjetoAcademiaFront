@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react-native';
 
 import { Card, Mono, Text } from '@/components/ui';
 import { getBmiLabel } from '@/features/weight/logic/bmi';
-import { colors, opacity, spacing, touchTarget } from '@/theme';
+import { opacity, spacing, touchTarget, useColors, useThemedStyles, type Palette } from '@/theme';
 import { formatDate } from '@/utils/dates';
 import { formatDecimal, formatWeight } from '@/utils/format';
 
@@ -29,6 +29,8 @@ export function BodyStatsCard({
   loading = false,
   onOpenHistory,
 }: BodyStatsCardProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const bmiHint =
     bmi !== null ? getBmiLabel(bmi) : heightMissing ? 'Informe a altura' : 'Registre seu peso';
 
@@ -78,36 +80,37 @@ export function BodyStatsCard({
   );
 }
 
-const styles = StyleSheet.create({
-  stats: {
-    flexDirection: 'row',
-    padding: spacing.lg,
-    gap: spacing.lg,
-  },
-  stat: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  divider: {
-    width: StyleSheet.hairlineWidth * 2,
-    backgroundColor: colors.border,
-  },
-  loading: {
-    alignSelf: 'flex-start',
-    minHeight: 34,
-  },
-  link: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: touchTarget + spacing.xs,
-    paddingHorizontal: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    borderTopColor: colors.border,
-  },
-  linkText: {
-    flex: 1,
-  },
-  pressed: {
-    opacity: opacity.pressed,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    stats: {
+      flexDirection: 'row',
+      padding: spacing.lg,
+      gap: spacing.lg,
+    },
+    stat: {
+      flex: 1,
+      gap: spacing.xs,
+    },
+    divider: {
+      width: StyleSheet.hairlineWidth * 2,
+      backgroundColor: colors.border,
+    },
+    loading: {
+      alignSelf: 'flex-start',
+      minHeight: 34,
+    },
+    link: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: touchTarget + spacing.xs,
+      paddingHorizontal: spacing.lg,
+      borderTopWidth: StyleSheet.hairlineWidth * 2,
+      borderTopColor: colors.border,
+    },
+    linkText: {
+      flex: 1,
+    },
+    pressed: {
+      opacity: opacity.pressed,
+    },
+  });

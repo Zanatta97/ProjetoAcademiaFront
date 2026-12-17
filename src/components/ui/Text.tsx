@@ -1,17 +1,19 @@
 import { Text as NativeText, type TextProps as NativeTextProps } from 'react-native';
 
-import { colors, textVariants, type ColorToken, type TextVariant } from '@/theme';
+import { textVariants, useColors, type TextColorToken, type TextVariant } from '@/theme';
 
 export interface TextProps extends NativeTextProps {
   /** Estilo tipográfico da escala do tema. Padrão: `body`. */
   variant?: TextVariant;
-  /** Token de cor. Padrão: `textMain`. */
-  color?: ColorToken;
+  /** Token de cor de texto. Padrão: `textMain`. */
+  color?: TextColorToken;
   align?: 'left' | 'center' | 'right';
 }
 
 /** Texto da interface em Inter. Para números de treino, use `Mono`. */
 export function Text({ variant = 'body', color = 'textMain', align, style, ...rest }: TextProps) {
+  const colors = useColors();
+
   return (
     <NativeText
       style={[

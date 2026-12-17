@@ -2,7 +2,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { CircleAlert, WifiOff } from 'lucide-react-native';
 
 import { Text } from '@/components/ui/Text';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 
 export type BannerTone = 'error' | 'offline';
 
@@ -19,6 +19,8 @@ const ICON_SIZE = 18;
 
 /** Faixa de aviso: erro geral do formulário ou "Sem conexão — exibindo os últimos dados". */
 export function Banner({ message, tone = 'error', style, testID }: BannerProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const Icon = tone === 'offline' ? WifiOff : CircleAlert;
 
   return (
@@ -42,23 +44,24 @@ export function Banner({ message, tone = 'error', style, testID }: BannerProps) 
   );
 }
 
-const styles = StyleSheet.create({
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.card,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    // Sem cor semântica fora do treino: o destaque é a borda e o ícone em `textMain`.
-    borderColor: colors.textMuted,
-  },
-  offline: {
-    borderColor: colors.border,
-  },
-  text: {
-    flex: 1,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    banner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      borderRadius: radius.md,
+      backgroundColor: colors.card,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      // Sem cor semântica fora do treino: o destaque é a borda e o ícone em `textMain`.
+      borderColor: colors.textMuted,
+    },
+    offline: {
+      borderColor: colors.border,
+    },
+    text: {
+      flex: 1,
+    },
+  });

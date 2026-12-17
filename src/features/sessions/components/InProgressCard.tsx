@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Play, type LucideIcon } from 'lucide-react-native';
 
 import { Button, Card, IconBox, Mono, Text } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { spacing, useThemedStyles, type Palette } from '@/theme';
 import { formatDuration } from '@/utils/format';
 
 export interface InProgressCardProps {
@@ -26,6 +26,8 @@ export function InProgressCard({
   onResume,
   testID,
 }: InProgressCardProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Card style={styles.card} testID={testID}>
       <View style={styles.row}>
@@ -56,18 +58,19 @@ export function InProgressCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.md,
-    borderColor: colors.primary,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  texts: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      gap: spacing.md,
+      borderColor: colors.primary,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    texts: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+  });

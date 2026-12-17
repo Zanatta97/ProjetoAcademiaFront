@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
-import { colors, opacity, radius, spacing, touchTarget } from '@/theme';
+import { opacity, radius, spacing, touchTarget, useThemedStyles, type Palette } from '@/theme';
 
 import {
   DAYS_OF_WEEK,
@@ -19,6 +19,7 @@ export interface DaysOfWeekPickerProps {
 
 /** Dias da semana como botões de liga/desliga, de segunda a domingo, numa linha só. */
 export function DaysOfWeekPicker({ value, onChange, disabled = false }: DaysOfWeekPickerProps) {
+  const styles = useThemedStyles(createStyles);
   const toggle = (day: DayOfWeek) => {
     onChange(
       value.includes(day) ? value.filter((item) => item !== day) : sortDays([...value, day]),
@@ -54,29 +55,30 @@ export function DaysOfWeekPicker({ value, onChange, disabled = false }: DaysOfWe
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  day: {
-    flex: 1,
-    minHeight: touchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    backgroundColor: colors.control,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.controlBorder,
-  },
-  selected: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
-  },
-  pressed: {
-    backgroundColor: colors.controlPressed,
-  },
-  disabled: {
-    opacity: opacity.disabled,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      gap: spacing.xs,
+    },
+    day: {
+      flex: 1,
+      minHeight: touchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.md,
+      backgroundColor: colors.control,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: colors.controlBorder,
+    },
+    selected: {
+      backgroundColor: colors.primarySoft,
+      borderColor: colors.primary,
+    },
+    pressed: {
+      backgroundColor: colors.controlPressed,
+    },
+    disabled: {
+      opacity: opacity.disabled,
+    },
+  });

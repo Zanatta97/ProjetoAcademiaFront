@@ -23,7 +23,7 @@ import type { WorkoutSessionResponse } from '@/features/sessions/types';
 import { useWorkoutsQuery } from '@/features/workouts/queries';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 /**
  * Histórico de treinos paginado ("Carregar mais"). Nome da ficha pelo cache das fichas (inclusive
@@ -31,6 +31,7 @@ import { colors, spacing } from '@/theme';
  * fila não aparecem.
  */
 export default function SessionsHistoryScreen() {
+  const colors = useColors();
   const sessionsQuery = useWorkoutSessionsQuery();
   const workoutsQuery = useWorkoutsQuery({ includeArchived: true });
   const catalogQuery = useAllExercisesQuery();

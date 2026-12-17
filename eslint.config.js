@@ -14,4 +14,23 @@ module.exports = defineConfig([
       '@typescript-eslint/no-explicit-any': 'error',
     },
   },
+  {
+    // Paleta importada direto não troca com o modo claro/escuro: a tela lê a cor pelos hooks do tema.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/theme/**', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/theme/*', '!@/theme/fonts', '!@/theme/useSystemTheme', '**/theme/colors'],
+              message:
+                'Importe de `@/theme` e leia a cor com useColors, useThemedStyles ou useTheme.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

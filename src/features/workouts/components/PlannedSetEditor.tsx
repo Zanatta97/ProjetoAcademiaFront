@@ -3,7 +3,7 @@ import { Controller, get, useFieldArray, useFormState, useWatch } from 'react-ho
 import { Plus, Trash2, X } from 'lucide-react-native';
 
 import { Button, Chip, IconButton, Input, Mono, Text } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 import { parseInteger } from '@/utils/number';
 
 import { describePlannedSet } from '../logic/plannedSets';
@@ -35,6 +35,7 @@ export function PlannedSetEditor({
   canRemove,
   disabled = false,
 }: PlannedSetEditorProps) {
+  const colors = useColors();
   const path = `exercises.${exerciseIndex}.plannedSets.${setIndex}` as const;
   const set = useWatch({ control, name: path });
   const stages = useFieldArray({ control, name: `${path}.dropTargetReps` });

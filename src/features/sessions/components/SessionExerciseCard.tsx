@@ -4,7 +4,7 @@ import { Plus, Timer } from 'lucide-react-native';
 import { Badge, Button, Card, IconBox, Text } from '@/components/ui';
 import { describePlannedSet, formatRest } from '@/features/workouts/logic/plannedSets';
 import type { WorkoutExerciseResponse } from '@/features/workouts/types';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 
 import type { RowInputValues } from '../logic/rowInputs';
 import type { SessionRow } from '../logic/sessionRows';
@@ -45,6 +45,8 @@ export function SessionExerciseCard({
   onAddExtra,
   onRemoveExtra,
 }: SessionExerciseCardProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const done = rows.filter((row) => completedKeys.has(row.key)).length;
   const plan = [...exercise.plannedSets]
     .sort((a, b) => a.order - b.order)
@@ -131,63 +133,64 @@ export function SessionExerciseCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    // Recorta as faixas de ponta a ponta no raio do card.
-    overflow: 'hidden',
-  },
-  current: {
-    borderColor: colors.primary,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-    padding: spacing.md,
-  },
-  title: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  rest: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  columns: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.inset,
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    borderBottomWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
-  },
-  labelColumn: {
-    width: SET_ROW_COLUMNS.label,
-  },
-  targetColumn: {
-    flex: 1,
-  },
-  weightColumn: {
-    width: SET_ROW_COLUMNS.weight,
-  },
-  repsColumn: {
-    width: SET_ROW_COLUMNS.reps,
-  },
-  checkColumn: {
-    width: SET_ROW_COLUMNS.check,
-  },
-  rowDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    borderTopColor: colors.border,
-  },
-  footer: {
-    padding: spacing.md,
-    backgroundColor: colors.inset,
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    borderTopColor: colors.border,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      // Recorta as faixas de ponta a ponta no raio do card.
+      overflow: 'hidden',
+    },
+    current: {
+      borderColor: colors.primary,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.md,
+      padding: spacing.md,
+    },
+    title: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+    rest: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    columns: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      backgroundColor: colors.inset,
+      borderTopWidth: StyleSheet.hairlineWidth * 2,
+      borderBottomWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: colors.border,
+    },
+    labelColumn: {
+      width: SET_ROW_COLUMNS.label,
+    },
+    targetColumn: {
+      flex: 1,
+    },
+    weightColumn: {
+      width: SET_ROW_COLUMNS.weight,
+    },
+    repsColumn: {
+      width: SET_ROW_COLUMNS.reps,
+    },
+    checkColumn: {
+      width: SET_ROW_COLUMNS.check,
+    },
+    rowDivider: {
+      borderTopWidth: StyleSheet.hairlineWidth * 2,
+      borderTopColor: colors.border,
+    },
+    footer: {
+      padding: spacing.md,
+      backgroundColor: colors.inset,
+      borderTopWidth: StyleSheet.hairlineWidth * 2,
+      borderTopColor: colors.border,
+    },
+  });

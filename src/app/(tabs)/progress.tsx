@@ -13,10 +13,12 @@ import { DEFAULT_PERIOD, type PeriodId } from '@/features/progress/logic/periods
 import { useExercisesProgressQuery } from '@/features/progress/queries';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 
 /** Progresso: atalhos (histórico de treinos, peso e IMC, cardio) e a evolução por exercício. */
 export default function ProgressScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD);
   const progressQuery = useExercisesProgressQuery(period);
   const catalogQuery = useAllExercisesQuery();
@@ -132,18 +134,19 @@ export default function ProgressScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: {
-    gap: spacing.xl,
-  },
-  shortcuts: {
-    paddingVertical: spacing.xs,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth * 2,
-    backgroundColor: colors.border,
-  },
-  section: {
-    gap: spacing.md,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    content: {
+      gap: spacing.xl,
+    },
+    shortcuts: {
+      paddingVertical: spacing.xs,
+    },
+    divider: {
+      height: StyleSheet.hairlineWidth * 2,
+      backgroundColor: colors.border,
+    },
+    section: {
+      gap: spacing.md,
+    },
+  });

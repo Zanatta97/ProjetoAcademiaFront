@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Mono, Text } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { spacing, useThemedStyles, type Palette } from '@/theme';
 import { formatDate, formatTime, formatWeekday } from '@/utils/dates';
 
 import { elapsedSeconds, formatCardioDuration } from '../logic/elapsed';
@@ -13,6 +13,7 @@ export interface CardioHistoryRowProps {
 
 /** Linha do histórico de cardio: dia, horário e duração (calculada pelas datas). */
 export function CardioHistoryRow({ startedAt, finishedAt }: CardioHistoryRowProps) {
+  const styles = useThemedStyles(createStyles);
   const duration = formatCardioDuration(elapsedSeconds(startedAt, finishedAt));
 
   return (
@@ -32,17 +33,18 @@ export function CardioHistoryRow({ startedAt, finishedAt }: CardioHistoryRowProp
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth * 2,
-    borderBottomColor: colors.border,
-  },
-  date: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth * 2,
+      borderBottomColor: colors.border,
+    },
+    date: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+  });

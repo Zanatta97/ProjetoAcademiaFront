@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, Trophy } from 'lucide-react-native';
 import { Badge, Card, Mono, Text } from '@/components/ui';
 import type { WorkoutSessionResponse } from '@/features/sessions/types';
 import { SetTypeTag } from '@/features/workouts/components/SetTypeTag';
-import { colors, opacity, radius, spacing } from '@/theme';
+import { opacity, radius, spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 import { formatDate, formatTime, formatWeekday } from '@/utils/dates';
 import { formatDuration, formatWeight } from '@/utils/format';
 
@@ -33,6 +33,8 @@ export function SessionHistoryItem({
   groups,
   onToggle,
 }: SessionHistoryItemProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const Chevron = expanded ? ChevronUp : ChevronDown;
 
   return (
@@ -86,8 +88,8 @@ export function SessionHistoryItem({
                 >
                   <SetTypeTag setType={set.setType} />
                   <View style={styles.flex} />
-                  {set.isPersonalRecord && <Trophy size={14} color={colors.amber} />}
-                  <Mono variant="small" color={set.isPersonalRecord ? 'amber' : 'textMain'}>
+                  {set.isPersonalRecord && <Trophy size={14} color={colors.amberText} />}
+                  <Mono variant="small" color={set.isPersonalRecord ? 'amberText' : 'textMain'}>
                     {formatWeight(set.weightKg)} × {set.reps}
                   </Mono>
                 </View>
@@ -100,55 +102,56 @@ export function SessionHistoryItem({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    overflow: 'hidden',
-  },
-  header: {
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
-  pressed: {
-    opacity: opacity.pressed,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  texts: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  stats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.lg,
-  },
-  detail: {
-    gap: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    borderTopColor: colors.border,
-    backgroundColor: colors.inset,
-  },
-  group: {
-    gap: spacing.xs,
-  },
-  set: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-  },
-  recordSet: {
-    backgroundColor: colors.amberSoft,
-  },
-  flex: {
-    flex: 1,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      overflow: 'hidden',
+    },
+    header: {
+      padding: spacing.lg,
+      gap: spacing.sm,
+    },
+    pressed: {
+      opacity: opacity.pressed,
+    },
+    titleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    texts: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+    stats: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.lg,
+    },
+    detail: {
+      gap: spacing.lg,
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.lg,
+      paddingTop: spacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth * 2,
+      borderTopColor: colors.border,
+      backgroundColor: colors.inset,
+    },
+    group: {
+      gap: spacing.xs,
+    },
+    set: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      borderRadius: radius.sm,
+    },
+    recordSet: {
+      backgroundColor: colors.amberSoft,
+    },
+    flex: {
+      flex: 1,
+    },
+  });

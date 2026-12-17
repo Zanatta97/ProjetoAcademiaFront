@@ -3,7 +3,7 @@ import { Controller, get, useFieldArray, useFormState } from 'react-hook-form';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native';
 
 import { Button, Card, IconBox, IconButton, Input, Text } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { spacing, useThemedStyles, type Palette } from '@/theme';
 
 import { emptyPlannedSetForm } from '../logic/plannedSets';
 import type { WorkoutFormControl } from '../schemas';
@@ -32,6 +32,7 @@ export function WorkoutExerciseEditor({
   onRemove,
   disabled = false,
 }: WorkoutExerciseEditorProps) {
+  const styles = useThemedStyles(createStyles);
   const path = `exercises.${index}` as const;
   const sets = useFieldArray({ control, name: `${path}.plannedSets` });
   const { errors } = useFormState({ control, name: path });
@@ -127,25 +128,26 @@ export function WorkoutExerciseEditor({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.md,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  name: {
-    flex: 1,
-    marginLeft: spacing.xs,
-  },
-  set: {
-    gap: spacing.md,
-  },
-  divider: {
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    borderTopColor: colors.border,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      gap: spacing.md,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    name: {
+      flex: 1,
+      marginLeft: spacing.xs,
+    },
+    set: {
+      gap: spacing.md,
+    },
+    divider: {
+      paddingTop: spacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth * 2,
+      borderTopColor: colors.border,
+    },
+  });

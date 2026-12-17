@@ -39,7 +39,7 @@ import {
 import type { WeightEntryResponse } from '@/features/weight/types';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 import { formatDate } from '@/utils/dates';
 import { formatWeight } from '@/utils/format';
 import { applyFieldErrors } from '@/utils/formErrors';
@@ -47,6 +47,7 @@ import { applyFieldErrors } from '@/utils/formErrors';
 const FIELDS = ['entryDate', 'weight'] as const;
 
 export default function WeightScreen() {
+  const colors = useColors();
   const weightQuery = useWeightEntriesQuery();
   const deleteMutation = useDeleteWeightEntryMutation();
 

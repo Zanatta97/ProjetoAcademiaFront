@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react-native';
 
 import { Mono } from '@/components/ui/Mono';
-import { colors, fontFamily } from '@/theme';
+import { fontFamily } from '@/theme';
+import { palettes } from '@/theme/colors';
+
+const colors = palettes.dark;
 
 describe('Mono', () => {
   it('renderiza o número com dígitos tabulares em JetBrains Mono', async () => {
@@ -16,14 +19,14 @@ describe('Mono', () => {
 
   it('aplica a variante e o token de cor', async () => {
     await render(
-      <Mono variant="large" color="amber">
+      <Mono variant="large" color="amberText">
         01:30
       </Mono>,
     );
 
     expect(screen.getByText('01:30')).toHaveStyle({
       fontFamily: fontFamily.monoBold,
-      color: colors.amber,
+      color: colors.amberText,
     });
   });
 });

@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Trophy } from 'lucide-react-native';
 
 import { Mono, Text } from '@/components/ui';
-import { colors, gradientDirection, gradients, radius, spacing } from '@/theme';
+import { gradientDirection, radius, spacing, useTheme } from '@/theme';
 import { formatWeight } from '@/utils/format';
 
 export interface PersonalRecord {
@@ -18,6 +18,8 @@ export interface PersonalRecordCardProps {
 
 /** Recordes pessoais do treino, no único gradiente do app. */
 export function PersonalRecordCard({ records }: PersonalRecordCardProps) {
+  const { colors, gradients } = useTheme();
+
   return (
     <View style={styles.card}>
       <LinearGradient

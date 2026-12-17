@@ -8,6 +8,8 @@ import ProfileScreen from '@/app/(tabs)/profile';
 import type { UserProfileBmiResponse, UserProfileResponse } from '@/features/profile/types';
 import type { WeightEntryResponse } from '@/features/weight/types';
 import { ApiError, NetworkError } from '@/lib/http/ApiError';
+import { useThemeStore } from '@/theme';
+import { palettes } from '@/theme/colors';
 
 const mockMutateAsync = jest.fn<Promise<UserProfileResponse>, [unknown]>();
 const mockRefetch = jest.fn();
@@ -111,6 +113,7 @@ function weightPages(items: WeightEntryResponse[], fromCache = false) {
 }
 
 beforeEach(() => {
+  useThemeStore.getState().setMode('dark');
   mockMutateAsync.mockReset().mockResolvedValue(savedProfile);
   mockRefetch.mockReset();
   mockPush.mockReset();
@@ -244,6 +247,8 @@ describe('ProfileScreen', () => {
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(mockRefetch).toHaveBeenCalled();
+    // A preferência é do aparelho: continua disponível sem o perfil.
+    expect(screen.getByRole('switch', { name: 'Modo claro' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Sair' })).toBeOnTheScreen();
   });
 
@@ -253,6 +258,37 @@ describe('ProfileScreen', () => {
     await fireEvent.press(screen.getByRole('link', { name: 'Histórico de peso' }));
 
     expect(mockPush).toHaveBeenCalledWith('/weight');
+  });
+
+  it('o modo claro começa desligado e troca o tema na hora, sem habilitar o Salvar', async () => {
+    await render(<ProfileScreen />);
+    const title = () => screen.getByRole('header', { name: 'Perfil' });
+    const lightMode = () => screen.getByRole('switch', { name: 'Modo claro' });
+
+    expect(screen.getByRole('header', { name: 'Aparência' })).toBeOnTheScreen();
+    expect(lightMode()).not.toBeChecked();
+    expect(title()).toHaveStyle({ color: palettes.dark.textMain });
+
+    await fireEvent(lightMode(), 'valueChange', true);
+
+    expect(useThemeStore.getState().mode).toBe('light');
+    expect(lightMode()).toBeChecked();
+    expect(title()).toHaveStyle({ color: palettes.light.textMain });
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+
+    await fireEvent(lightMode(), 'valueChange', false);
+    expect(useThemeStore.getState().mode).toBe('dark');
+  });
+
+  it('trocar o modo não perde o que foi digitado no formulário', async () => {
+    await render(<ProfileScreen />);
+
+    await fireEvent.changeText(screen.getByLabelText('Altura (cm)'), '175');
+    await fireEvent(screen.getByRole('switch', { name: 'Modo claro' }), 'valueChange', true);
+
+    expect(screen.getByLabelText('Altura (cm)')).toHaveDisplayValue('175');
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled();
   });
 
   it('Sair encerra a sessão', async () => {

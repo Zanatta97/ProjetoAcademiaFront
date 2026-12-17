@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
 
-import { colors, opacity, radius, touchTarget } from '@/theme';
+import { opacity, radius, touchTarget, useColors, useThemedStyles, type Palette } from '@/theme';
 
 export interface IconButtonProps {
   icon: LucideIcon;
@@ -23,6 +23,9 @@ export function IconButton({
   onPress,
   disabled = false,
 }: IconButtonProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,18 +44,19 @@ export function IconButton({
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    width: touchTarget,
-    height: touchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-  },
-  pressed: {
-    backgroundColor: colors.controlPressed,
-  },
-  disabled: {
-    opacity: opacity.disabled,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    button: {
+      width: touchTarget,
+      height: touchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.md,
+    },
+    pressed: {
+      backgroundColor: colors.controlPressed,
+    },
+    disabled: {
+      opacity: opacity.disabled,
+    },
+  });

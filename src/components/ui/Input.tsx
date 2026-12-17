@@ -11,7 +11,17 @@ import {
 import { CircleAlert, Eye, EyeOff } from 'lucide-react-native';
 
 import { Text } from '@/components/ui/Text';
-import { colors, fontFamily, fontSize, opacity, radius, spacing, touchTarget } from '@/theme';
+import {
+  fontFamily,
+  fontSize,
+  opacity,
+  radius,
+  spacing,
+  touchTarget,
+  useColors,
+  useThemedStyles,
+  type Palette,
+} from '@/theme';
 
 export interface InputProps extends Omit<
   TextInputProps,
@@ -45,6 +55,8 @@ export function Input({
   ref,
   ...rest
 }: InputProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const hasError = Boolean(error);
@@ -111,52 +123,53 @@ export function Input({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    gap: spacing.sm,
-  },
-  disabled: {
-    opacity: opacity.disabled,
-  },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: touchTarget + spacing.xs,
-    backgroundColor: colors.field,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.controlBorder,
-  },
-  fieldFocused: {
-    borderColor: colors.primary,
-  },
-  // Cor semântica é só de treino (Planejamento): o erro se destaca pela borda clara e pelo ícone.
-  fieldError: {
-    borderColor: colors.textMain,
-  },
-  input: {
-    flex: 1,
-    alignSelf: 'stretch',
-    paddingHorizontal: spacing.lg,
-    color: colors.textMain,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.md,
-  },
-  toggle: {
-    width: touchTarget,
-    height: touchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: {
-    opacity: opacity.pressed,
-  },
-  message: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  messageText: {
-    flex: 1,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      gap: spacing.sm,
+    },
+    disabled: {
+      opacity: opacity.disabled,
+    },
+    field: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: touchTarget + spacing.xs,
+      backgroundColor: colors.field,
+      borderRadius: radius.md,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: colors.controlBorder,
+    },
+    fieldFocused: {
+      borderColor: colors.primary,
+    },
+    // Cor semântica é só de treino (Planejamento): o erro se destaca pela borda em `textMain` e pelo ícone.
+    fieldError: {
+      borderColor: colors.textMain,
+    },
+    input: {
+      flex: 1,
+      alignSelf: 'stretch',
+      paddingHorizontal: spacing.lg,
+      color: colors.textMain,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.md,
+    },
+    toggle: {
+      width: touchTarget,
+      height: touchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pressed: {
+      opacity: opacity.pressed,
+    },
+    message: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    messageText: {
+      flex: 1,
+    },
+  });

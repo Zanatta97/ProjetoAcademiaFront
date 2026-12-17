@@ -1,12 +1,12 @@
 import { StyleSheet, Text as NativeText, type TextProps as NativeTextProps } from 'react-native';
 
-import { colors, monoVariants, type ColorToken, type MonoVariant } from '@/theme';
+import { monoVariants, useColors, type TextColorToken, type MonoVariant } from '@/theme';
 
 export interface MonoProps extends NativeTextProps {
   /** Tamanho da escala numérica. Padrão: `body`. */
   variant?: MonoVariant;
-  /** Token de cor. Padrão: `textMain`. */
-  color?: ColorToken;
+  /** Token de cor de texto. Padrão: `textMain`. */
+  color?: TextColorToken;
   align?: 'left' | 'center' | 'right';
 }
 
@@ -15,6 +15,8 @@ export interface MonoProps extends NativeTextProps {
  * pular de lugar quando muda (timer, contador de reps).
  */
 export function Mono({ variant = 'body', color = 'textMain', align, style, ...rest }: MonoProps) {
+  const colors = useColors();
+
   return (
     <NativeText
       style={[

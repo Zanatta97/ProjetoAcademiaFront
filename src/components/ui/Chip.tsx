@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { colors, opacity, radius, spacing, touchTarget } from '@/theme';
+import { opacity, radius, spacing, touchTarget, useThemedStyles, type Palette } from '@/theme';
 
 export interface ChipProps {
   label: string;
@@ -12,6 +12,8 @@ export interface ChipProps {
 
 /** Opção de filtro ou de escolha única (ex.: grupo muscular). Selecionado: borda, texto e fundo azuis. */
 export function Chip({ label, selected, onPress, disabled = false }: ChipProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,24 +35,25 @@ export function Chip({ label, selected, onPress, disabled = false }: ChipProps) 
   );
 }
 
-const styles = StyleSheet.create({
-  chip: {
-    minHeight: touchTarget - spacing.sm,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.control,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.controlBorder,
-  },
-  selected: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
-  },
-  pressed: {
-    backgroundColor: colors.controlPressed,
-  },
-  disabled: {
-    opacity: opacity.disabled,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    chip: {
+      minHeight: touchTarget - spacing.sm,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.pill,
+      backgroundColor: colors.control,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: colors.controlBorder,
+    },
+    selected: {
+      backgroundColor: colors.primarySoft,
+      borderColor: colors.primary,
+    },
+    pressed: {
+      backgroundColor: colors.controlPressed,
+    },
+    disabled: {
+      opacity: opacity.disabled,
+    },
+  });

@@ -1,6 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radius } from '@/theme';
+import { radius, useThemedStyles, type Palette } from '@/theme';
 
 export interface ProgressBarProps {
   /** De 0 a 1 (valor fora disso é limitado). */
@@ -13,6 +13,7 @@ export interface ProgressBarProps {
 
 /** Barra de progresso fina em `primary` (meta de treinos, meta de cardio). */
 export function ProgressBar({ value, accessibilityLabel, style, testID }: ProgressBarProps) {
+  const styles = useThemedStyles(createStyles);
   const ratio = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
   const percent = Math.round(ratio * 100);
 
@@ -31,16 +32,17 @@ export function ProgressBar({ value, accessibilityLabel, style, testID }: Progre
   );
 }
 
-const styles = StyleSheet.create({
-  track: {
-    height: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.track,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    track: {
+      height: 6,
+      borderRadius: radius.pill,
+      backgroundColor: colors.track,
+      overflow: 'hidden',
+    },
+    fill: {
+      height: '100%',
+      borderRadius: radius.pill,
+      backgroundColor: colors.primary,
+    },
+  });

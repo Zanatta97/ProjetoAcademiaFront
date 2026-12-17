@@ -3,7 +3,7 @@ import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { BarChart, type barDataItem } from 'react-native-gifted-charts';
 
 import { Card, Text } from '@/components/ui';
-import { chartTheme, spacing } from '@/theme';
+import { chartLayout, spacing, useTheme } from '@/theme';
 import { formatCompactNumber, formatWeight } from '@/utils/format';
 
 import type { DailyVolume } from '../logic/days';
@@ -19,6 +19,7 @@ const EDGE = spacing.sm;
  * outros dias neutros; em semana passada não há dia a destacar, e todas ficam azuis.
  */
 export function DailyVolumeChart({ data }: DailyVolumeChartProps) {
+  const { charts } = useTheme();
   const [width, setWidth] = useState(0);
   const hasToday = data.some((day) => day.isToday);
   const hasVolume = data.some((day) => day.volumeKg > 0);
@@ -26,7 +27,7 @@ export function DailyVolumeChart({ data }: DailyVolumeChartProps) {
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
   // Largura útil (sem o eixo Y) dividida em 7 colunas: 60% barra, 40% espaço.
-  const plotWidth = Math.max(0, width - chartTheme.yAxisLabelWidth - EDGE * 2);
+  const plotWidth = Math.max(0, width - chartLayout.yAxisLabelWidth - EDGE * 2);
   const slot = data.length > 0 ? plotWidth / data.length : 0;
   const barWidth = Math.max(4, Math.floor(slot * 0.6));
   const gap = Math.max(2, Math.floor(slot - barWidth));
@@ -34,7 +35,7 @@ export function DailyVolumeChart({ data }: DailyVolumeChartProps) {
   const bars: barDataItem[] = data.map((day) => ({
     value: day.volumeKg,
     label: day.label,
-    frontColor: day.isToday || !hasToday ? chartTheme.bar : chartTheme.barMuted,
+    frontColor: day.isToday || !hasToday ? charts.bar : charts.barMuted,
   }));
 
   const summary = data
@@ -58,7 +59,7 @@ export function DailyVolumeChart({ data }: DailyVolumeChartProps) {
             <BarChart
               data={bars}
               width={plotWidth}
-              height={chartTheme.height}
+              height={chartLayout.height}
               barWidth={barWidth}
               spacing={gap}
               initialSpacing={EDGE}
@@ -66,13 +67,13 @@ export function DailyVolumeChart({ data }: DailyVolumeChartProps) {
               barBorderTopLeftRadius={4}
               barBorderTopRightRadius={4}
               noOfSections={3}
-              yAxisLabelWidth={chartTheme.yAxisLabelWidth}
-              yAxisTextStyle={chartTheme.axisText}
-              xAxisLabelTextStyle={chartTheme.labelText}
+              yAxisLabelWidth={chartLayout.yAxisLabelWidth}
+              yAxisTextStyle={charts.axisText}
+              xAxisLabelTextStyle={charts.labelText}
               formatYLabel={(label) => formatCompactNumber(Number(label))}
               yAxisThickness={0}
-              xAxisColor={chartTheme.axisColor}
-              rulesColor={chartTheme.rulesColor}
+              xAxisColor={charts.axisColor}
+              rulesColor={charts.rulesColor}
               rulesType="solid"
               disableScroll
               disablePress

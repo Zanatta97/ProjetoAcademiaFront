@@ -19,7 +19,7 @@ import { useWorkoutDetailsQueries, useWorkoutsQuery } from '@/features/workouts/
 import type { WorkoutSummaryResponse } from '@/features/workouts/types';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 const openWorkout = (id: number) =>
   router.push({ pathname: '/workouts/[id]', params: { id: String(id) } });
@@ -28,6 +28,7 @@ const startWorkout = (id: number) =>
   router.push({ pathname: '/session/active', params: { workoutId: String(id) } });
 
 export default function WorkoutsScreen() {
+  const colors = useColors();
   const [showArchived, setShowArchived] = useState(false);
 
   const activeQuery = useWorkoutsQuery();

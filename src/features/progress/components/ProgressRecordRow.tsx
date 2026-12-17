@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Trophy } from 'lucide-react-native';
 
 import { Mono, Text } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 import { formatDate, formatWeekday } from '@/utils/dates';
 import { formatWeight } from '@/utils/format';
 
@@ -17,6 +17,9 @@ export interface ProgressRecordRowProps {
 
 /** Linha da tabela do exercício: data, carga × repetições e o troféu do recorde. */
 export function ProgressRecordRow({ date, weightKg, reps, isRecord }: ProgressRecordRowProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View
       style={styles.row}
@@ -31,25 +34,26 @@ export function ProgressRecordRow({ date, weightKg, reps, isRecord }: ProgressRe
           {formatWeekday(date)}
         </Text>
       </View>
-      {isRecord && <Trophy size={16} color={colors.amber} />}
-      <Mono color={isRecord ? 'amber' : 'textMain'}>
+      {isRecord && <Trophy size={16} color={colors.amberText} />}
+      <Mono color={isRecord ? 'amberText' : 'textMain'}>
         {formatWeight(weightKg)} × {reps}
       </Mono>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth * 2,
-    borderBottomColor: colors.border,
-  },
-  date: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth * 2,
+      borderBottomColor: colors.border,
+    },
+    date: {
+      flex: 1,
+      gap: spacing.xxs,
+    },
+  });

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 export interface CardProps {
   children: ReactNode;
@@ -13,6 +13,8 @@ export interface CardProps {
 
 /** Superfície elevada sobre o fundo `bg`. */
 export function Card({ children, padded = true, style, testID }: CardProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View testID={testID} style={[styles.card, padded && styles.padded, style]}>
       {children}
@@ -20,14 +22,15 @@ export function Card({ children, padded = true, style, testID }: CardProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: colors.border,
-  },
-  padded: {
-    padding: spacing.lg,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: colors.border,
+    },
+    padded: {
+      padding: spacing.lg,
+    },
+  });
