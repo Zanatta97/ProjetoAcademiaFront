@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
-import { BellRing, Dumbbell, Trash2 } from 'lucide-react-native';
+import { BellRing, Dumbbell, Square, Trash2 } from 'lucide-react-native';
 
 import {
   Banner,
@@ -29,6 +29,7 @@ import { totalVolume } from '@/features/sessions/logic/volume';
 import { finishAndSync, useActiveSessionStore } from '@/features/sessions/store';
 import { useWorkoutQuery } from '@/features/workouts/queries';
 import { useNow } from '@/hooks/useNow';
+import { dialog } from '@/lib/dialog/dialog';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { isNetworkError } from '@/lib/http/ApiError';
 import {
@@ -41,8 +42,6 @@ import { spacing, useColors } from '@/theme';
 
 /** Só toca o bipe se o fim do descanso acabou de acontecer (não ao reabrir o app bem depois). */
 const REST_END_SOUND_WINDOW_MS = 3000;
-
-const showAlert = (title: string, message: string) => Alert.alert(title, message);
 
 /**
  * Treino ativo, em tela cheia. Recebe `workoutId`; se já existe um treino em andamento, retoma
@@ -290,49 +289,53 @@ export default function ActiveSessionScreen() {
     setFinishing(false);
     if (!outcome.ok) {
       setClosing(false);
-      showAlert('Não foi possível finalizar', outcome.errors.join('\n'));
+      void dialog.alert({
+        title: 'Não foi possível finalizar',
+        message: outcome.errors.join('\n'),
+      });
       return;
     }
     router.replace('/session/summary');
   };
 
-  const confirmFinish = () => {
+  const confirmFinish = async () => {
     if (completedCount === 0) {
-      showAlert(
-        'Nenhuma série concluída',
-        'Conclua ao menos uma série para finalizar, ou descarte o treino.',
-      );
+      void dialog.alert({
+        title: 'Nenhuma série concluída',
+        message: 'Conclua ao menos uma série para finalizar, ou descarte o treino.',
+      });
       return;
     }
     const pending = totalRows - completedCount;
-    Alert.alert(
-      'Finalizar treino?',
-      pending > 0
-        ? `${pending} ${pending === 1 ? 'série não concluída fica' : 'séries não concluídas ficam'} de fora do registro.`
-        : 'Todas as séries foram concluídas.',
-      [
-        { text: 'Continuar treinando', style: 'cancel' },
-        { text: 'Finalizar', style: 'destructive', onPress: () => void finish() },
-      ],
-    );
+    const confirmed = await dialog.confirm({
+      title: 'Finalizar treino?',
+      message:
+        pending > 0
+          ? `${pending} ${pending === 1 ? 'série não concluída fica' : 'séries não concluídas ficam'} de fora do registro.`
+          : 'Todas as séries foram concluídas.',
+      cancelLabel: 'Continuar treinando',
+      confirmLabel: 'Finalizar',
+      destructive: true,
+      icon: Square,
+    });
+    if (confirmed) {
+      await finish();
+    }
   };
 
-  const confirmDiscard = () => {
-    Alert.alert(
-      'Descartar treino?',
-      'As séries registradas neste treino serão apagadas e nada será enviado.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Descartar',
-          style: 'destructive',
-          onPress: () => {
-            setClosing(true);
-            void store.discard().then(() => router.replace('/'));
-          },
-        },
-      ],
-    );
+  const confirmDiscard = async () => {
+    const confirmed = await dialog.confirm({
+      title: 'Descartar treino?',
+      message: 'As séries registradas neste treino serão apagadas e nada será enviado.',
+      confirmLabel: 'Descartar',
+      destructive: true,
+      icon: Trash2,
+    });
+    if (confirmed) {
+      setClosing(true);
+      await store.discard();
+      router.replace('/');
+    }
   };
 
   const allowExactAlarms = async () => {
@@ -349,7 +352,7 @@ export default function ActiveSessionScreen() {
         volumeKg={totalVolume(sets)}
         completedCount={completedCount}
         totalCount={totalRows}
-        onFinish={confirmFinish}
+        onFinish={() => void confirmFinish()}
         finishing={finishing}
       />
 
@@ -404,7 +407,7 @@ export default function ActiveSessionScreen() {
           label="Descartar treino"
           variant="secondary"
           icon={Trash2}
-          onPress={confirmDiscard}
+          onPress={() => void confirmDiscard()}
           fullWidth
         />
       </ScrollView>

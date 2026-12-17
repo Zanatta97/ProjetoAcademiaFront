@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Alert, RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Dumbbell, HeartPulse } from 'lucide-react-native';
+import { Dumbbell, HeartPulse, Trash2 } from 'lucide-react-native';
 
 import { Banner, Button, ErrorState, LoadingState, Screen, Text } from '@/components/ui';
 import { elapsedSeconds } from '@/features/cardio/logic/elapsed';
@@ -32,6 +32,7 @@ import {
 import { useActiveSessionStore } from '@/features/sessions/store';
 import { WorkoutCard } from '@/features/workouts/components/WorkoutCard';
 import { useNow } from '@/hooks/useNow';
+import { dialog } from '@/lib/dialog/dialog';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
 import {
@@ -112,19 +113,18 @@ export default function HomeScreen() {
     error: entry.lastError,
   }));
 
-  const confirmDiscard = (clientId: string) => {
-    Alert.alert(
-      'Descartar envio?',
-      'Este registro recusado pelo servidor será apagado do aparelho e não poderá ser recuperado.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Descartar',
-          style: 'destructive',
-          onPress: () => void discardPendingUpload(clientId),
-        },
-      ],
-    );
+  const confirmDiscard = async (clientId: string) => {
+    const confirmed = await dialog.confirm({
+      title: 'Descartar envio?',
+      message:
+        'Este registro recusado pelo servidor será apagado do aparelho e não poderá ser recuperado.',
+      confirmLabel: 'Descartar',
+      destructive: true,
+      icon: Trash2,
+    });
+    if (confirmed) {
+      void discardPendingUpload(clientId);
+    }
   };
 
   const dashboard = weekQuery.data?.data;
@@ -231,7 +231,7 @@ export default function HomeScreen() {
             setSyncMessage(null);
             syncMutation.mutate();
           }}
-          onDiscard={confirmDiscard}
+          onDiscard={(clientId) => void confirmDiscard(clientId)}
           sending={syncMutation.isPending}
           message={syncMessage}
         />

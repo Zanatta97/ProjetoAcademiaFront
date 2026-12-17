@@ -39,6 +39,7 @@ lista o contrato real, tirado dos DTOs da `Application`.
 | Som e vibração no app | `expo-audio` (bipe `assets/sounds/rest_end.wav`) + `expo-haptics` | Fim do descanso com o app aberto, sem a notificação do sistema. `expo-asset` é dependência obrigatória do `expo-audio` |
 | Tela acesa | `expo-keep-awake` só no treino ativo | O usuário olha o timer entre as séries sem desbloquear |
 | Alarme exato | Permissão `SCHEDULE_EXACT_ALARM` declarada; o treino ativo oferece "Permitir alarmes exatos" quando o sistema não libera | Sem ela, o Android 12+ pode atrasar o aviso com a tela bloqueada. Não usamos `USE_EXACT_ALARM` (restrita a apps de despertador na Play Store) |
+| Popup | Próprio (`components/ui/Dialog` + `lib/dialog`), sobre o `Modal` do React Native | O `Alert` nativo destoa do design. Ver "Popup" |
 | Idioma | Identificadores em inglês; interface, erros e comentários em português (pt-BR) | Convenção do projeto |
 
 ## Navegação
@@ -88,7 +89,7 @@ exercícios treinados no período, que abre `/progress/exercise/[id]` (parâmetr
 opcionais).
 
 Peso (`/weight`): formulário de novo registro, gráfico e histórico paginado. Cada registro tem a
-lixeira ("Apagar o registro de dd/mm/aaaa"), com confirmação (`Alert`); a exclusão
+lixeira ("Apagar o registro de dd/mm/aaaa"), com confirmação (`dialog.confirm`); a exclusão
 (`useDeleteWeightEntryMutation`) trata 404 como já apagado e recarrega o histórico e o perfil com o
 IMC (o peso mais recente pode mudar). Erro ao apagar aparece numa faixa acima dos registros.
 
@@ -115,7 +116,7 @@ ProjetoAcademiaFront/
 ├── assets/                    (images: ícones, splash e logo; sounds/rest_end.wav)
 └── src/
     ├── app/                   (rotas do Expo Router — só composição de tela)
-    │   ├── _layout.tsx        (providers: fontes, SQLite, QueryClient, guarda de auth)
+    │   ├── _layout.tsx        (providers: fontes, SQLite, QueryClient, guarda de auth; DialogHost)
     │   ├── (auth)/
     │   │   ├── _layout.tsx
     │   │   ├── login.tsx
@@ -157,18 +158,20 @@ ProjetoAcademiaFront/
     │       └── <enum>.ts      (enum da API com rótulo pt-BR: muscleGroups.ts, setTypes.ts)
     ├── components/
     │   └── ui/                (Button, Card, Text, Mono, Input, Screen, ScreenHeader, Banner,
-    │                           Badge, Chip, IconBox, IconButton, LoadingState, ErrorState, EmptyState,
-    │                           ProgressBar, TrendChart)
-    ├── hooks/                 (hooks genéricos, sem dado da API: useDebouncedValue, useNow)
+    │                           Badge, Chip, Dialog, IconBox, IconButton, LoadingState, ErrorState,
+    │                           EmptyState, ProgressBar, TrendChart)
+    ├── hooks/                 (hooks genéricos, sem dado da API: useDebouncedValue, useNow, useReducedMotion)
     ├── lib/
     │   ├── http/              (client.ts, ApiError.ts, problemDetails.ts, endpoints.ts, types.ts)
     │   ├── auth/              (tokenStorage.ts, authStore.ts, refresh single-flight)
     │   ├── db/                (database.ts, DatabaseProvider.tsx, migrations.ts, cache.ts)
     │   ├── sync/              (pendingQueue.ts, pendingStore.ts, useSyncTriggers.ts — fila de envio)
+    │   ├── dialog/            (dialog.ts: fila e API do popup; DialogHost.tsx: desenha o da vez)
     │   ├── notifications/     (canal, permissão, agendar/cancelar o aviso; bipe e vibração no app)
     │   └── query/             (queryClient.ts, cachedQuery.ts)
     ├── theme/                 (colors.ts, tones.ts, typography.ts, spacing.ts, fonts.ts, charts.ts,
     │                           themeStore.ts, themeStorage.ts, useTheme.ts, useSystemTheme.ts, index.ts)
+    ├── testing/               (apoio aos testes: dialog.tsx)
     └── utils/                 (dates.ts, format.ts, number.ts, uuid.ts, formErrors.ts, chart.ts)
 ```
 
@@ -203,6 +206,8 @@ tela (src/app)  →  hook (features/*/queries.ts)  →  api (features/*/api.ts) 
 - Número de carga, repetição e tempo usa o componente `Mono` (JetBrains Mono, `tabular-nums`).
 - Cores semânticas (`success`, `warmup`, `failure`, `amber`, `pr`) só em feedback de treino.
 - Toque mínimo de 44×44, `accessibilityLabel` em botões só de ícone.
+- **Nada de `Alert` nativo** (nem o `alert()` global): confirmação e aviso usam `dialog` (ver "Popup").
+  O ESLint barra os dois, inclusive nos testes.
 
 ## Design system
 
@@ -246,6 +251,7 @@ Duas paletas com as mesmas chaves (o tipo `Palette` garante). Cada token tem nom
 | `card` | `#121212` | `#FFFFFF` | Cards |
 | `inset` | `#0A0A0A` | `#FAFAFA` | Faixa rebaixada no card (cabeçalho das séries, rodapé, detalhe expandido) |
 | `elevated` | `#1F1F1F` | `#FFFFFF` | O que flutua: timer de descanso, indicador de recarga, popup |
+| `scrim` | preto a 70% | preto a 50% | Véu atrás do popup |
 | `field` | `#0A0A0A` | `#FFFFFF` | Campo de texto |
 | `control` | `#1C1C1C` | `#F0F0F0` | Fundo de botão, chip e caixa neutra |
 | `controlPressed` | `#2B2B2B` | `#E0E0E0` | O mesmo, pressionado |
@@ -297,6 +303,41 @@ fundo preto e o claro). O fundo nativo (splash e janela antes do JavaScript) é 
 | Botão | Sempre fundo `control` com borda fina; a variante muda borda e conteúdo: `primary` (azul), `secondary` (neutro), `danger` (vermelho, só ação destrutiva de treino) |
 | Ícone em `Button`, `IconButton`, `IconBox`, `Badge` e `EmptyState` | Passe o componente (`icon={Play}`), não o elemento: tamanho e cor são do componente de UI |
 | `IconBox` | Caixa de tom suave com ícone ou número curto: posição do exercício, rótulo da série, atalhos, topo de tela |
+
+### Popup
+
+`dialog` (`@/lib/dialog/dialog`) substitui o `Alert`. É imperativo: funciona em callback, depois de um
+`await` e fora de componente. A tela não usa o componente `Dialog` direto.
+
+```ts
+const confirmed = await dialog.confirm({
+  title: 'Apagar registro?',
+  message: 'O registro será apagado.',
+  confirmLabel: 'Apagar', // verbo da ação; `cancelLabel` é 'Cancelar' por padrão
+  destructive: true,
+  icon: Trash2,
+});
+
+await dialog.alert({ title: 'Não foi possível finalizar', message: 'Motivo.' });
+```
+
+| | Confirmação | Aviso |
+|---|---|---|
+| Botões | cancelar `secondary` + ação `primary`, ou `danger` com `destructive` | um, `primary` ("OK") |
+| `IconBox` | `primary`, ou `failure` com `destructive` | `muted` |
+| Voltar do Android | cancela (`false`) | fecha |
+| Toque fora | cancela (`false`) | não fecha, para o motivo não se perder |
+
+- Um só `DialogHost`, no `_layout` raiz e fora do `Stack`: vale logado ou não, e navegar logo depois
+  da resposta não deixa o popup preso.
+- Chamadas seguidas entram em fila e toda promise é respondida. Por 350 ms depois de uma resposta, o
+  popup seguinte ignora toque: é o resto de um toque duplo no anterior.
+- Card `elevated` com borda `controlBorder` e raio `lg`. Só o texto rola; os botões ficam lado a lado
+  quando os rótulos cabem e empilham quando não.
+- O leitor de tela vai para o título ao abrir. A entrada (160 ms) não acontece com "reduzir movimento".
+- Erro de mutação com lugar na tela continua na faixa (`Banner`); popup é para decisão e para o erro
+  que impede a ação que a pessoa acabou de confirmar.
+- Nos testes: `renderWithDialog`, `pressDialogButton` e `resetDialogs`, de `@/testing/dialog`.
 
 ## Estados de carregamento e erro
 

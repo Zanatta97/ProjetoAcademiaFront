@@ -2,8 +2,7 @@
  * Teste da tela do treino ativo. Fica fora de `src/app` porque o Expo Router trata todo arquivo
  * daquela pasta como rota.
  */
-import { Alert, type AlertButton } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import ActiveSessionScreen from '@/app/session/active';
 import * as repository from '@/features/sessions/repository';
@@ -12,6 +11,7 @@ import type { ActiveSession, CompletedSet, SessionDraft } from '@/features/sessi
 import type { WorkoutResponse } from '@/features/workouts/types';
 import { cancelScheduledNotification, scheduleRestEnd } from '@/lib/notifications';
 import { syncPendingUploads } from '@/lib/sync/pendingQueue';
+import { pressDialogButton, renderWithDialog, resetDialogs } from '@/testing/dialog';
 
 const workout: WorkoutResponse = {
   id: 7,
@@ -124,6 +124,7 @@ const scheduleMock = jest.mocked(scheduleRestEnd);
 const syncMock = jest.mocked(syncPendingUploads);
 
 beforeEach(() => {
+  resetDialogs();
   mockDb.session = null;
   mockDb.sets = [];
   mockReplace.mockReset();
@@ -143,7 +144,7 @@ beforeEach(() => {
 });
 
 async function renderStarted() {
-  await render(<ActiveSessionScreen />);
+  await renderWithDialog(<ActiveSessionScreen />);
   // Sem treino em andamento, a tela começa um com a ficha do cache.
   expect(await screen.findByText('Supino reto')).toBeOnTheScreen();
   expect(repository.startActiveSession).toHaveBeenCalled();
@@ -210,7 +211,6 @@ describe('ActiveSessionScreen', () => {
   });
 
   it('finalizar enfileira o treino, tenta enviar e abre o resumo', async () => {
-    const alertSpy = jest.spyOn(Alert, 'alert');
     syncMock.mockResolvedValueOnce({
       sent: [
         {
@@ -229,13 +229,10 @@ describe('ActiveSessionScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Finalizar treino' }));
 
     // Confirmação avisa da série não concluída.
-    const [title, message, buttons] = alertSpy.mock.calls.at(-1)!;
-    expect(title).toBe('Finalizar treino?');
-    expect(message).toContain('1 série não concluída fica de fora');
-    const confirm = (buttons as AlertButton[]).find((button) => button.text === 'Finalizar');
-    await act(async () => {
-      confirm?.onPress?.();
-    });
+    expect(screen.getByRole('header', { name: 'Finalizar treino?' })).toBeOnTheScreen();
+    expect(screen.getByText(/1 série não concluída fica de fora/)).toBeOnTheScreen();
+    expect(repository.finishActiveSession).not.toHaveBeenCalled();
+    await pressDialogButton('Finalizar');
 
     expect(repository.finishActiveSession).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -247,18 +244,41 @@ describe('ActiveSessionScreen', () => {
     expect(syncMock).toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith('/session/summary');
     expect(useActiveSessionStore.getState().finished?.upload.status).toBe('synced');
-    alertSpy.mockRestore();
   });
 
   it('não finaliza sem nenhuma série concluída', async () => {
-    const alertSpy = jest.spyOn(Alert, 'alert');
     await renderStarted();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Finalizar treino' }));
 
-    expect(alertSpy.mock.calls.at(-1)?.[0]).toBe('Nenhuma série concluída');
+    expect(screen.getByRole('header', { name: 'Nenhuma série concluída' })).toBeOnTheScreen();
+    await pressDialogButton('OK');
+
+    expect(screen.queryByText('Nenhuma série concluída')).not.toBeOnTheScreen();
     expect(repository.finishActiveSession).not.toHaveBeenCalled();
-    alertSpy.mockRestore();
+  });
+
+  it('"Continuar treinando" fecha a confirmação e mantém o treino', async () => {
+    await renderStarted();
+    await completeFirstSet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Finalizar treino' }));
+    await pressDialogButton('Continuar treinando');
+
+    expect(screen.queryByText('Finalizar treino?')).not.toBeOnTheScreen();
+    expect(repository.finishActiveSession).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('descartar pede confirmação, apaga e volta ao início, sem popup preso', async () => {
+    await renderStarted();
+    await fireEvent.press(screen.getByRole('button', { name: 'Descartar treino' }));
+    expect(screen.getByRole('header', { name: 'Descartar treino?' })).toBeOnTheScreen();
+    expect(mockReplace).not.toHaveBeenCalled();
+    await pressDialogButton('Descartar');
+
+    expect(repository.discardActiveSession).toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/');
+    expect(screen.queryByText('Descartar treino?')).not.toBeOnTheScreen();
   });
 
   it('retoma o treino em andamento em vez de começar outro', async () => {
@@ -274,7 +294,7 @@ describe('ActiveSessionScreen', () => {
     };
     jest.mocked(repository.startActiveSession).mockClear();
 
-    await render(<ActiveSessionScreen />);
+    await renderWithDialog(<ActiveSessionScreen />);
 
     expect(await screen.findByText('Supino reto')).toBeOnTheScreen();
     expect(repository.startActiveSession).not.toHaveBeenCalled();

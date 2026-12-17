@@ -16,6 +16,7 @@ import { ErrorState, Screen } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth/authStore';
 import { getDatabase } from '@/lib/db/database';
 import { DatabaseProvider } from '@/lib/db/DatabaseProvider';
+import { DialogHost } from '@/lib/dialog/DialogHost';
 import { configureNotifications } from '@/lib/notifications';
 import { queryClient } from '@/lib/query/queryClient';
 import { useSyncTriggers } from '@/lib/sync/useSyncTriggers';
@@ -164,6 +165,7 @@ export default function RootLayout() {
               <Stack.Screen name="(auth)" />
             </Stack.Protected>
           </Stack>
+          <DialogHost />
         </ThemeProvider>
       </DatabaseProvider>
     </QueryClientProvider>

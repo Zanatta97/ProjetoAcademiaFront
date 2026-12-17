@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Controller, get, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus } from 'lucide-react-native';
+import { Plus, Trash2 } from 'lucide-react-native';
 
 import { Banner, Button, Input, Text } from '@/components/ui';
+import { dialog } from '@/lib/dialog/dialog';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { spacing } from '@/theme';
 import { applyNestedFieldErrors } from '@/utils/formErrors';
@@ -83,11 +84,17 @@ export function WorkoutForm({
     }
   });
 
-  const confirmRemove = (index: number, name: string) => {
-    Alert.alert('Remover exercício?', `${name} e as séries dele saem da ficha.`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Remover', style: 'destructive', onPress: () => exercises.remove(index) },
-    ]);
+  const confirmRemove = async (index: number, name: string) => {
+    const confirmed = await dialog.confirm({
+      title: 'Remover exercício?',
+      message: `${name} e as séries dele saem da ficha.`,
+      confirmLabel: 'Remover',
+      destructive: true,
+      icon: Trash2,
+    });
+    if (confirmed) {
+      exercises.remove(index);
+    }
   };
 
   return (
@@ -169,7 +176,7 @@ export function WorkoutForm({
           exerciseName={exercise.exerciseName}
           onMoveUp={() => exercises.move(index, index - 1)}
           onMoveDown={() => exercises.move(index, index + 1)}
-          onRemove={() => confirmRemove(index, exercise.exerciseName)}
+          onRemove={() => void confirmRemove(index, exercise.exerciseName)}
           disabled={blocked}
         />
       ))}

@@ -2,12 +2,12 @@
  * Teste da tela de histórico de peso. Fica fora de `src/app` porque o Expo Router trata todo
  * arquivo daquela pasta como rota.
  */
-import { Alert, type AlertButton } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import WeightScreen from '@/app/weight';
 import type { WeightEntryResponse } from '@/features/weight/types';
 import { NetworkError } from '@/lib/http/ApiError';
+import { pressDialogButton, renderWithDialog, resetDialogs } from '@/testing/dialog';
 
 const mockDelete = jest.fn<void, [number]>();
 const mockCreate = jest.fn();
@@ -58,49 +58,32 @@ jest.mock('@/features/weight/queries', () => ({
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn() } }));
 
-let alertSpy: jest.SpyInstance;
-
 beforeEach(() => {
   mockDelete.mockReset();
   mockDeleteState = { mutate: mockDelete, isPending: false, isError: false, error: null };
-  alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  resetDialogs();
 });
-
-afterEach(() => {
-  alertSpy.mockRestore();
-});
-
-/** Toca no botão da confirmação (`Alert.alert`) com o texto dado. */
-async function pressAlertButton(buttonText: string) {
-  const buttons = alertSpy.mock.calls.at(-1)?.[2] as AlertButton[];
-  await act(async () => {
-    buttons.find((button) => button.text === buttonText)?.onPress?.();
-  });
-}
 
 describe('WeightScreen — apagar registro', () => {
   it('pede confirmação e apaga pelo id ao confirmar', async () => {
-    await render(<WeightScreen />);
+    await renderWithDialog(<WeightScreen />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Apagar o registro de 04/12/2026' }));
 
-    expect(alertSpy).toHaveBeenCalledWith(
-      'Apagar registro?',
-      expect.stringContaining('82,5 kg em 04/12/2026'),
-      expect.any(Array),
-    );
+    expect(screen.getByRole('header', { name: 'Apagar registro?' })).toBeOnTheScreen();
+    expect(screen.getByText(/82,5 kg em 04\/12\/2026/)).toBeOnTheScreen();
     expect(mockDelete).not.toHaveBeenCalled();
 
-    await pressAlertButton('Apagar');
+    await pressDialogButton('Apagar');
 
     expect(mockDelete).toHaveBeenCalledWith(12);
   });
 
   it('cancelar não apaga', async () => {
-    await render(<WeightScreen />);
+    await renderWithDialog(<WeightScreen />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Apagar o registro de 01/12/2026' }));
-    await pressAlertButton('Cancelar');
+    await pressDialogButton('Cancelar');
 
     expect(mockDelete).not.toHaveBeenCalled();
   });

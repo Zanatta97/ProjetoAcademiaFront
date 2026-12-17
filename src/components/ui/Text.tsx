@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from 'react';
 import { Text as NativeText, type TextProps as NativeTextProps } from 'react-native';
 
 import { textVariants, useColors, type TextColorToken, type TextVariant } from '@/theme';
@@ -8,6 +9,7 @@ export interface TextProps extends NativeTextProps {
   /** Token de cor de texto. Padrão: `textMain`. */
   color?: TextColorToken;
   align?: 'left' | 'center' | 'right';
+  ref?: Ref<ComponentRef<typeof NativeText>>;
 }
 
 /** Texto da interface em Inter. Para números de treino, use `Mono`. */
