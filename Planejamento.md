@@ -382,7 +382,8 @@ await dialog.alert({ title: 'Não foi possível finalizar', message: 'Motivo.' }
   `features/workouts/logic/daysOfWeek.ts` converte de e para `DayOfWeek[]`.
 - `SetType`: `WarmUp` | `Feeder` | `Working` | `Drop`. Volume conta só `Working` e `Drop`.
 - `MuscleGroup`: `Chest` | `Back` | `Shoulders` | `Biceps` | `Triceps` | `Forearms` | `Quadriceps` |
-  `Hamstrings` | `Glutes` | `Calves` | `Abs` | `FullBody`, com rótulo em português no app.
+  `Hamstrings` | `Glutes` | `Calves` | `Abs` | `FullBody` | `Trapezius` | `Adductors`, com rótulo em
+  português no app.
 
 ### Autenticação (`MapIdentityApi`, prefixo `/api/auth`)
 
