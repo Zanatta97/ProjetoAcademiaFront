@@ -20,6 +20,7 @@ import { BodyStatsCard } from '@/features/profile/components/BodyStatsCard';
 import { toProfileFormInput } from '@/features/profile/logic/profileDefaults';
 import { useBmiQuery, useProfileQuery, useUpdateProfileMutation } from '@/features/profile/queries';
 import {
+  NAME_MAX_LENGTH,
   profileSchema,
   type ProfileFormInput,
   type ProfileFormValues,
@@ -36,6 +37,7 @@ import { applyFieldErrors } from '@/utils/formErrors';
 import { parseInteger } from '@/utils/number';
 
 const FIELDS = [
+  'name',
   'heightCm',
   'defaultRestTimeSeconds',
   'weeklyCardioGoalMinutes',
@@ -199,6 +201,30 @@ function ProfileEditor({ initialValues, saved, onSaved }: ProfileEditorProps) {
     <Card style={styles.form}>
       <Text variant="heading">Preferências</Text>
 
+      <Controller
+        control={control}
+        name="name"
+        render={({ field, fieldState }) => (
+          <Input
+            ref={field.ref}
+            label="Nome"
+            placeholder="Como quer ser chamado"
+            hint="Opcional. Aparece na saudação do Início."
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+            disabled={submitting}
+            maxLength={NAME_MAX_LENGTH}
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => setFocus('heightCm')}
+          />
+        )}
+      />
       <Controller
         control={control}
         name="heightCm"

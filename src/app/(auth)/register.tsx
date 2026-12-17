@@ -12,6 +12,7 @@ import {
   registerSchema,
   type RegisterFormValues,
 } from '@/features/auth/schemas';
+import { NAME_MAX_LENGTH } from '@/features/profile/schemas';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { applyFieldErrors } from '@/utils/formErrors';
 
@@ -23,16 +24,16 @@ export default function RegisterScreen() {
 
   const { control, handleSubmit, setError, setFocus } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { email: '', password: '', confirmPassword: '' },
+    defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
   });
 
   const submitting = registerMutation.isPending;
 
-  const onSubmit = handleSubmit(async ({ email, password }) => {
+  const onSubmit = handleSubmit(async ({ name, email, password }) => {
     setFormError(null);
     try {
-      // Cadastra e já entra; a guarda do _layout leva às abas.
-      await registerMutation.mutateAsync({ email, password });
+      // Cadastra, já entra e salva o nome no perfil; a guarda do _layout leva às abas.
+      await registerMutation.mutateAsync({ name, email, password });
     } catch (error) {
       if (!applyFieldErrors(error, FIELDS, setError)) {
         setFormError(getErrorMessage(error, 'register'));
@@ -53,6 +54,29 @@ export default function RegisterScreen() {
         />
       }
     >
+      <Controller
+        control={control}
+        name="name"
+        render={({ field, fieldState }) => (
+          <Input
+            ref={field.ref}
+            label="Nome"
+            placeholder="Como quer ser chamado"
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+            disabled={submitting}
+            maxLength={NAME_MAX_LENGTH}
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => setFocus('email')}
+          />
+        )}
+      />
       <Controller
         control={control}
         name="email"

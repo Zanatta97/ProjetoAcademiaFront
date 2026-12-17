@@ -1,7 +1,9 @@
 import { toProfileFormInput } from '@/features/profile/logic/profileDefaults';
-import { profileSchema, type ProfileFormInput } from '@/features/profile/schemas';
+import { NAME_MAX_LENGTH, profileSchema, type ProfileFormInput } from '@/features/profile/schemas';
+import type { UserProfileResponse } from '@/features/profile/types';
 
 const valid: ProfileFormInput = {
+  name: 'Ana Souza',
   heightCm: '180',
   defaultRestTimeSeconds: '90',
   weeklyCardioGoalMinutes: '150',
@@ -18,6 +20,7 @@ function messagesOf(input: ProfileFormInput) {
 describe('profileSchema', () => {
   it('converte o texto do formulário para o contrato da API', () => {
     expect(profileSchema.parse(valid)).toEqual({
+      name: 'Ana Souza',
       heightCm: 180,
       defaultRestTimeSeconds: 90,
       weeklyCardioGoalMinutes: 150,
@@ -29,6 +32,27 @@ describe('profileSchema', () => {
     expect(profileSchema.parse({ ...valid, heightCm: ' ', timeZone: ' Europe/Lisbon ' })).toEqual(
       expect.objectContaining({ heightCm: null, timeZone: 'Europe/Lisbon' }),
     );
+  });
+
+  it('nome perde os espaços das pontas; vazio ou só espaços vai como null', () => {
+    expect(profileSchema.parse({ ...valid, name: '  Ana Souza ' })).toEqual(
+      expect.objectContaining({ name: 'Ana Souza' }),
+    );
+    expect(profileSchema.parse({ ...valid, name: '' })).toEqual(
+      expect.objectContaining({ name: null }),
+    );
+    expect(profileSchema.parse({ ...valid, name: '   ' })).toEqual(
+      expect.objectContaining({ name: null }),
+    );
+  });
+
+  it('nome aceita até 100 caracteres', () => {
+    expect(profileSchema.safeParse({ ...valid, name: 'a'.repeat(NAME_MAX_LENGTH) }).success).toBe(
+      true,
+    );
+    expect(messagesOf({ ...valid, name: 'a'.repeat(NAME_MAX_LENGTH + 1) })).toEqual({
+      name: 'O nome pode ter no máximo 100 caracteres.',
+    });
   });
 
   it('aceita meta de cardio zero', () => {
@@ -46,6 +70,7 @@ describe('profileSchema', () => {
   it('exige descanso, meta e fuso', () => {
     expect(
       messagesOf({
+        name: '',
         heightCm: '',
         defaultRestTimeSeconds: '',
         weeklyCardioGoalMinutes: '',
@@ -85,12 +110,14 @@ describe('toProfileFormInput', () => {
     expect(
       toProfileFormInput({
         userId: 'u1',
+        name: null,
         heightCm: null,
         defaultRestTimeSeconds: 90,
         weeklyCardioGoalMinutes: 0,
         timeZone: 'America/Sao_Paulo',
       }),
     ).toEqual({
+      name: '',
       heightCm: '',
       defaultRestTimeSeconds: '90',
       weeklyCardioGoalMinutes: '0',
@@ -104,6 +131,7 @@ describe('toProfileFormInput', () => {
     expect(
       toProfileFormInput({
         userId: 'u1',
+        name: null,
         heightCm: 180,
         defaultRestTimeSeconds: 90,
         weeklyCardioGoalMinutes: 0,
@@ -112,16 +140,31 @@ describe('toProfileFormInput', () => {
     ).toBe(deviceTimeZone);
   });
 
+  it('API que ainda não devolve o nome: campo vazio', () => {
+    // Resposta anterior ao campo `name`, como chega em tempo de execução.
+    const legacy = {
+      userId: 'u1',
+      heightCm: null,
+      defaultRestTimeSeconds: 90,
+      weeklyCardioGoalMinutes: 0,
+      timeZone: 'America/Sao_Paulo',
+    } as unknown as UserProfileResponse;
+
+    expect(toProfileFormInput(legacy).name).toBe('');
+  });
+
   it('com perfil, usa os valores dele', () => {
     expect(
       toProfileFormInput({
         userId: 'u1',
+        name: 'Ana Souza',
         heightCm: null,
         defaultRestTimeSeconds: 120,
         weeklyCardioGoalMinutes: 150,
         timeZone: 'Europe/Lisbon',
       }),
     ).toEqual({
+      name: 'Ana Souza',
       heightCm: '',
       defaultRestTimeSeconds: '120',
       weeklyCardioGoalMinutes: '150',
