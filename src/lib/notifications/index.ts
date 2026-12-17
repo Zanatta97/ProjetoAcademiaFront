@@ -14,7 +14,7 @@ import { playRestEndFeedback } from './restFeedback';
 
 export const REST_TIMER_CHANNEL_ID = 'rest-timer';
 /** Arquivo em `assets/sounds`, copiado para o app pelo plugin do `expo-notifications`. */
-export const REST_END_SOUND = 'rest-end.wav';
+export const REST_END_SOUND = 'rest_end.wav';
 
 const REST_END_KIND = 'rest-end';
 const VIBRATION_PATTERN = [0, 300, 150, 300];

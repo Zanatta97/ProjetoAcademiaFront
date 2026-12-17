@@ -1,4 +1,4 @@
-# Planejamento do Frontend — Projeto Academia
+# Planejamento do Frontend — Fullset (Projeto Academia)
 
 > Atualizado em 2026-12-05 (treino ativo, timer de descanso, fila de envio e cardio)
 
@@ -13,6 +13,7 @@ lista o contrato real, tirado dos DTOs da `Application`.
 
 | Assunto | Escolha | Por quê |
 |---|---|---|
+| Nome do produto | **Fullset** (`name` no `app.config.ts` e tela de login) | Repositórios, `slug`, `scheme` e `android.package` continuam como Projeto Academia: trocar o package instalaria outro app ao lado e perderia os dados locais |
 | SDK | Expo SDK 58, TypeScript estrito, development build | Definido no planejamento geral |
 | Rotas | Expo Router, com rotas em `src/app` | Definido no planejamento geral |
 | Dados da API | TanStack Query | Resolve loading, erro, retry e invalidação sem código próprio |
@@ -34,7 +35,7 @@ lista o contrato real, tirado dos DTOs da `Application`.
 | Qualidade | `expo lint` (ESLint flat config) + Prettier (`eslint-config-prettier`) | |
 | Testes | Jest (`jest-expo`) + React Native Testing Library | Definido no planejamento geral |
 | Aviso do descanso | `expo-notifications` (notificação local agendada, canal `rest-timer`) | O sistema dispara no horário com o app em segundo plano, fechado ou com a tela bloqueada |
-| Som e vibração no app | `expo-audio` (bipe `assets/sounds/rest-end.wav`) + `expo-haptics` | Fim do descanso com o app aberto, sem a notificação do sistema. `expo-asset` é dependência obrigatória do `expo-audio` |
+| Som e vibração no app | `expo-audio` (bipe `assets/sounds/rest_end.wav`) + `expo-haptics` | Fim do descanso com o app aberto, sem a notificação do sistema. `expo-asset` é dependência obrigatória do `expo-audio` |
 | Tela acesa | `expo-keep-awake` só no treino ativo | O usuário olha o timer entre as séries sem desbloquear |
 | Alarme exato | Permissão `SCHEDULE_EXACT_ALARM` declarada; o treino ativo oferece "Permitir alarmes exatos" quando o sistema não libera | Sem ela, o Android 12+ pode atrasar o aviso com a tela bloqueada. Não usamos `USE_EXACT_ALARM` (restrita a apps de despertador na Play Store) |
 | Idioma | Identificadores em inglês; interface, erros e comentários em português (pt-BR) | Convenção do projeto |
@@ -98,7 +99,7 @@ ProjetoAcademiaFront/
 ├── .prettierrc
 ├── jest.config.js
 ├── tsconfig.json              (strict, alias @/* → src/*)
-├── assets/                    (ícone, splash, sounds/rest-end.wav)
+├── assets/                    (images: ícones, splash e logo; sounds/rest_end.wav)
 └── src/
     ├── app/                   (rotas do Expo Router — só composição de tela)
     │   ├── _layout.tsx        (providers: fontes, SQLite, QueryClient, guarda de auth)
@@ -191,6 +192,11 @@ tela (src/app)  →  hook (features/*/queries.ts)  →  api (features/*/api.ts) 
 ## Design system
 
 Tokens em `src/theme`, importados de `@/theme`. Cores e gradientes são os do planejamento geral.
+
+Imagens da marca em `assets/images`: `icon.png`, `android-icon-*.png` (adaptativo, com o desenho
+dentro do círculo seguro de 66/108), `splash-icon.png`, `notification-icon.png` (silhueta branca sem
+margem, legível em 24dp) e `logo.png` (transparente, para usar dentro do app). O fundo nativo é
+preto (`#000000`).
 
 | Item | Valor |
 |---|---|
@@ -350,7 +356,7 @@ Segue o planejamento geral (guarda `restEndsAt`, não um contador). Específico 
   para antes de agora), `isFinished`. Testadas com relógio fixo.
 - Descanso de cada série: `restSeconds` do exercício → `defaultRestTimeSeconds` do perfil em
   `api_cache` → 90 s (`logic/restDuration.ts`).
-- `lib/notifications`: canal Android `rest-timer` (importância alta, som `rest-end.wav` copiado
+- `lib/notifications`: canal Android `rest-timer` (importância alta, som `rest_end.wav` copiado
   pelo plugin, vibração). Agenda em `restEndsAt` e grava o id em `rest_notification_id`; concluir
   outra série, ajustar, pular, finalizar e descartar cancelam o aviso anterior. Permissão pedida ao
   começar o primeiro treino. O Android não deixa trocar o som de um canal já criado: som novo exige
