@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -15,7 +15,10 @@ import {
   Text,
 } from '@/components/ui';
 import { RestTimerBar } from '@/features/sessions/components/RestTimerBar';
-import { SessionExerciseCard } from '@/features/sessions/components/SessionExerciseCard';
+import {
+  SessionExerciseBody,
+  SessionExerciseHeader,
+} from '@/features/sessions/components/SessionExerciseCard';
 import { SessionHeader } from '@/features/sessions/components/SessionHeader';
 import { useMissingLastPerformance } from '@/features/sessions/lastPerformance';
 import { buildRowHints } from '@/features/sessions/logic/hints';
@@ -381,6 +384,88 @@ export default function ActiveSessionScreen() {
 
   const showRestBar = restEndsAt !== null;
 
+  // Só filho direto do ScrollView fixa no topo, e por índice: a lista é montada aqui para o índice
+  // de cada nome acompanhar os avisos, que nem sempre aparecem.
+  const listItems: ReactElement[] = [];
+  const stickyHeaderIndices: number[] = [];
+
+  if (otherWorkoutRequested) {
+    listItems.push(
+      <Banner
+        key="other-workout"
+        message={`Você já tem um treino em andamento (${session.workout.name}). Finalize ou descarte para iniciar outro.`}
+        style={styles.listItem}
+      />,
+    );
+  }
+
+  if (!exactAlarmsAllowed) {
+    listItems.push(
+      <Card key="exact-alarms" style={[styles.permission, styles.listItem]}>
+        <View style={styles.permissionText}>
+          <BellRing size={18} color={colors.textMuted} />
+          <Text variant="caption" color="textMuted" style={styles.flex}>
+            Com a tela bloqueada, o aviso do fim do descanso pode atrasar. Permita alarmes exatos
+            para ele tocar na hora.
+          </Text>
+        </View>
+        <Button
+          label="Permitir alarmes exatos"
+          variant="secondary"
+          onPress={() => void allowExactAlarms()}
+        />
+      </Card>,
+    );
+  }
+
+  exerciseRows.forEach(({ exercise, rows }, index) => {
+    const isCurrent = sets.length > 0 && index === session.currentExerciseIndex;
+
+    stickyHeaderIndices.push(listItems.length);
+    listItems.push(
+      <SessionExerciseHeader
+        key={`header-${exercise.id}`}
+        exerciseName={exercise.exerciseName}
+        position={index + 1}
+        completedCount={rows.filter((row) => completedKeys.has(row.key)).length}
+        totalCount={rows.length}
+        isCurrent={isCurrent}
+      />,
+      <SessionExerciseBody
+        key={`body-${exercise.id}`}
+        exercise={exercise}
+        rows={rows}
+        values={values}
+        completedKeys={completedKeys}
+        errors={rowErrors}
+        restSeconds={resolveRestSeconds(exercise.restSeconds, profileRestSeconds)}
+        isCurrent={isCurrent}
+        // O tipo vai junto da carga: dica que chegar depois não muda a unidade do que foi digitado.
+        onChangeWeight={(row, text) =>
+          changeValue(row, { weight: text, weightType: valuesOf(row).weightType })
+        }
+        onChangeReps={(row, text) => changeValue(row, { reps: text })}
+        onChangeWeightType={(row, weightType) => changeValue(row, { weightType })}
+        onChangeObservations={changeObservations}
+        onToggleComplete={toggleComplete}
+        onAddExtra={() => void store.addExtraRow(exercise.id)}
+        onRemoveExtra={() => void store.removeExtraRow(exercise.id)}
+        style={styles.listItem}
+      />,
+    );
+  });
+
+  listItems.push(
+    <Button
+      key="discard"
+      label="Descartar treino"
+      variant="secondary"
+      icon={Trash2}
+      onPress={() => void confirmDiscard()}
+      fullWidth
+    />,
+  );
+
   return (
     <Screen edges={['top', 'bottom']} contentStyle={styles.screen}>
       <SessionHeader
@@ -397,61 +482,9 @@ export default function ActiveSessionScreen() {
         style={styles.list}
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
+        stickyHeaderIndices={stickyHeaderIndices}
       >
-        {otherWorkoutRequested && (
-          <Banner
-            message={`Você já tem um treino em andamento (${session.workout.name}). Finalize ou descarte para iniciar outro.`}
-          />
-        )}
-
-        {!exactAlarmsAllowed && (
-          <Card style={styles.permission}>
-            <View style={styles.permissionText}>
-              <BellRing size={18} color={colors.textMuted} />
-              <Text variant="caption" color="textMuted" style={styles.flex}>
-                Com a tela bloqueada, o aviso do fim do descanso pode atrasar. Permita alarmes
-                exatos para ele tocar na hora.
-              </Text>
-            </View>
-            <Button
-              label="Permitir alarmes exatos"
-              variant="secondary"
-              onPress={() => void allowExactAlarms()}
-            />
-          </Card>
-        )}
-
-        {exerciseRows.map(({ exercise, rows }, index) => (
-          <SessionExerciseCard
-            key={exercise.id}
-            exercise={exercise}
-            position={index + 1}
-            rows={rows}
-            values={values}
-            completedKeys={completedKeys}
-            errors={rowErrors}
-            restSeconds={resolveRestSeconds(exercise.restSeconds, profileRestSeconds)}
-            isCurrent={sets.length > 0 && index === session.currentExerciseIndex}
-            // O tipo vai junto da carga: dica que chegar depois não muda a unidade do que foi digitado.
-            onChangeWeight={(row, text) =>
-              changeValue(row, { weight: text, weightType: valuesOf(row).weightType })
-            }
-            onChangeReps={(row, text) => changeValue(row, { reps: text })}
-            onChangeWeightType={(row, weightType) => changeValue(row, { weightType })}
-            onChangeObservations={changeObservations}
-            onToggleComplete={toggleComplete}
-            onAddExtra={() => void store.addExtraRow(exercise.id)}
-            onRemoveExtra={() => void store.removeExtraRow(exercise.id)}
-          />
-        ))}
-
-        <Button
-          label="Descartar treino"
-          variant="secondary"
-          icon={Trash2}
-          onPress={() => void confirmDiscard()}
-          fullWidth
-        />
+        {listItems}
       </ScrollView>
 
       {showRestBar && (
@@ -475,8 +508,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
-    gap: spacing.lg,
     paddingBottom: spacing.xl,
+  },
+  // Margem no lugar de `gap`: o nome do exercício e as séries dele ficam colados.
+  listItem: {
+    marginBottom: spacing.lg,
   },
   permission: {
     gap: spacing.md,

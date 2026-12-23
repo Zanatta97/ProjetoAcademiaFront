@@ -40,7 +40,7 @@ export interface SessionSetRowProps {
 
 const CHECK_SIZE = 20;
 
-/** Larguras das colunas, as mesmas no cabeçalho da tabela (`SessionExerciseCard`). */
+/** Larguras das colunas, as mesmas no cabeçalho da tabela (`SessionExerciseBody`). */
 export const SET_ROW_COLUMNS = { label: 32, weight: 72, reps: 56, check: touchTarget } as const;
 
 /**
