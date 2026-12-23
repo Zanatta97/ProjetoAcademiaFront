@@ -60,6 +60,10 @@ npm start
 Rode `npm run android` de novo só quando entrar uma biblioteca com código nativo ou mudar o
 `app.config.ts`.
 
+Se a pasta `android/` já existe, `npm run android` não refaz o prebuild. Depois de mudar o
+`app.config.ts` ou trocar o som do aviso (`assets/sounds/rest_end.wav`), rode antes
+`npx expo prebuild --platform android`.
+
 ### Scripts
 
 | Script | O que faz |

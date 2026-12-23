@@ -53,7 +53,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-notifications',
       {
-        // Copiado para res/raw: é o som do canal `rest-timer` (src/lib/notifications).
+        // Copiado para res/raw: é o som do canal `rest-timer-media` (src/lib/notifications).
         sounds: ['./assets/sounds/rest_end.wav'],
         // Ícone pequeno da barra de status: precisa ser monocromático. Arquivo próprio porque a
         // margem do ícone adaptativo deixaria o desenho ilegível em 24dp. Cor = `colors.primary`.

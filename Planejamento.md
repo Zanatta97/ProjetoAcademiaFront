@@ -35,7 +35,7 @@ lista o contrato real, tirado dos DTOs da `Application`.
 | Pacotes | npm | |
 | Qualidade | `expo lint` (ESLint flat config) + Prettier (`eslint-config-prettier`) | |
 | Testes | Jest (`jest-expo`) + React Native Testing Library | Definido no planejamento geral |
-| Aviso do descanso | `expo-notifications` (notificação local agendada, canal `rest-timer`) | O sistema dispara no horário com o app em segundo plano, fechado ou com a tela bloqueada |
+| Aviso do descanso | `expo-notifications` (notificação local agendada, canal `rest-timer-media`, som no volume de mídia) | O sistema dispara no horário com o app em segundo plano, fechado ou com a tela bloqueada |
 | Som e vibração no app | `expo-audio` (bipe `assets/sounds/rest_end.wav`) + `expo-haptics` | Fim do descanso com o app aberto, sem a notificação do sistema. `expo-asset` é dependência obrigatória do `expo-audio` |
 | Tela acesa | `expo-keep-awake` só no treino ativo | O usuário olha o timer entre as séries sem desbloquear |
 | Alarme exato | Permissão `SCHEDULE_EXACT_ALARM` declarada; o treino ativo oferece "Permitir alarmes exatos" quando o sistema não libera | Sem ela, o Android 12+ pode atrasar o aviso com a tela bloqueada. Não usamos `USE_EXACT_ALARM` (restrita a apps de despertador na Play Store) |
@@ -508,11 +508,13 @@ Segue o planejamento geral (guarda `restEndsAt`, não um contador). Específico 
   para antes de agora), `isFinished`. Testadas com relógio fixo.
 - Descanso de cada série: `restSeconds` do exercício → `defaultRestTimeSeconds` do perfil em
   `api_cache` → 90 s (`logic/restDuration.ts`).
-- `lib/notifications`: canal Android `rest-timer` (importância alta, som `rest_end.wav` copiado
-  pelo plugin, vibração). Agenda em `restEndsAt` e grava o id em `rest_notification_id`; concluir
-  outra série, ajustar, pular, finalizar e descartar cancelam o aviso anterior. Permissão pedida ao
-  começar o primeiro treino. O Android não deixa trocar o som de um canal já criado: som novo exige
-  canal novo.
+- `lib/notifications`: canal Android `rest-timer-media` (importância alta, som `rest_end.wav`
+  copiado pelo plugin, vibração). O som usa `audioAttributes` de mídia: segue o volume de mídia e sai
+  no fone, se conectado, mesmo com o aparelho no silencioso. Agenda em `restEndsAt` e grava o id em
+  `rest_notification_id`; concluir outra série, ajustar, pular, finalizar e descartar cancelam o
+  aviso anterior. Permissão pedida ao começar o primeiro treino. O Android não deixa
+  trocar o som nem o tipo de áudio de um canal já criado: a troca exige canal com id novo, e o
+  anterior (`rest-timer`) é apagado na abertura.
 - Com o app aberto, o handler de primeiro plano **não mostra** a notificação. Na tela do treino, a
   própria tela toca o bipe (`expo-audio`, mistura com a música do usuário) e vibra
   (`expo-haptics`) e mostra a faixa `success` "Descanso terminado"; em outra tela do app, quem toca

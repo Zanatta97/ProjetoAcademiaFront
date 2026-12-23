@@ -6,13 +6,20 @@
  */
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
+import {
+  AndroidAudioContentType,
+  AndroidAudioUsage,
+  AndroidImportance,
+  AndroidNotificationVisibility,
+} from 'expo-notifications';
 
 import { notificationColor } from '@/theme';
 
 import { playRestEndFeedback } from './restFeedback';
 
-export const REST_TIMER_CHANNEL_ID = 'rest-timer';
+export const REST_TIMER_CHANNEL_ID = 'rest-timer-media';
+/** Canal das versões anteriores, que tocava no volume de notificação. Só existe aqui para ser apagado. */
+const LEGACY_REST_TIMER_CHANNEL_ID = 'rest-timer';
 /** Arquivo em `assets/sounds`, copiado para o app pelo plugin do `expo-notifications`. */
 export const REST_END_SOUND = 'rest_end.wav';
 
@@ -33,7 +40,13 @@ let channelReady: Promise<void> | null = null;
 
 /**
  * Canal Android do descanso: importância alta (aparece por cima), som próprio e vibração.
- * O Android não deixa mudar o som de um canal já criado: para trocar o som, crie um canal novo.
+ *
+ * O som sai como mídia, e não como notificação: no silencioso ou no vibrar o volume de notificação é
+ * zero e o Android pula o som. Como mídia, ele segue o volume de mídia e sai no fone, se conectado,
+ * ou no alto-falante, também com o app minimizado ou o celular bloqueado.
+ *
+ * O Android não deixa mudar o som nem o tipo de áudio de um canal já criado, e recriar com o mesmo id
+ * traz a configuração antiga de volta: para mudar, use um id novo e apague o canal anterior.
  */
 function ensureChannel(): Promise<void> {
   if (Platform.OS !== 'android') {
@@ -44,17 +57,33 @@ function ensureChannel(): Promise<void> {
     description: 'Avisa quando o descanso entre as séries termina.',
     importance: AndroidImportance.HIGH,
     sound: REST_END_SOUND,
+    audioAttributes: {
+      usage: AndroidAudioUsage.MEDIA,
+      contentType: AndroidAudioContentType.SONIFICATION,
+    },
     vibrationPattern: VIBRATION_PATTERN,
     enableVibrate: true,
     lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
     lightColor: notificationColor,
   }).then(
-    () => undefined,
+    () => {
+      // Só depois de o canal novo existir, e sem esperar: se falhar, sobra um canal sem uso.
+      void deleteLegacyChannel();
+    },
     () => {
       channelReady = null;
     },
   );
   return channelReady;
+}
+
+/** Tira o canal antigo das configurações do Android. Apagar um canal que não existe não dá erro. */
+async function deleteLegacyChannel(): Promise<void> {
+  try {
+    await Notifications.deleteNotificationChannelAsync(LEGACY_REST_TIMER_CHANNEL_ID);
+  } catch {
+    // O canal novo já está pronto; tenta de novo na próxima abertura do app.
+  }
 }
 
 /** Chamado uma vez na abertura do app: handler de primeiro plano e canal. */

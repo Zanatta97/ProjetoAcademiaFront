@@ -1,7 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 
-// O mesmo bipe do canal de notificação (`rest-timer`).
+// O mesmo bipe do canal de notificação (`rest-timer-media`).
 const REST_END_SOUND_ASSET: number = require('../../../assets/sounds/rest_end.wav');
 
 let player: AudioPlayer | null = null;
