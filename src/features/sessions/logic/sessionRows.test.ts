@@ -8,6 +8,7 @@ const bench: WorkoutExerciseResponse = {
   exerciseName: 'Supino reto',
   order: 1,
   restSeconds: 120,
+  observations: null,
   plannedSets: [
     // Fora de ordem de propósito: a tela segue `order`.
     {

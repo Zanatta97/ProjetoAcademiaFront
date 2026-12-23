@@ -6,7 +6,7 @@ import { Button, Card, IconBox, IconButton, Input, Text } from '@/components/ui'
 import { spacing, useThemedStyles, type Palette } from '@/theme';
 
 import { emptyPlannedSetForm } from '../logic/plannedSets';
-import type { WorkoutFormControl } from '../schemas';
+import { WORKOUT_OBSERVATIONS_MAX_LENGTH, type WorkoutFormControl } from '../schemas';
 import { PlannedSetEditor } from './PlannedSetEditor';
 
 export interface WorkoutExerciseEditorProps {
@@ -21,7 +21,7 @@ export interface WorkoutExerciseEditorProps {
   disabled?: boolean;
 }
 
-/** Exercício da ficha: posição, descanso e as séries planejadas. */
+/** Exercício da ficha: posição, descanso, observações e as séries planejadas. */
 export function WorkoutExerciseEditor({
   control,
   index,
@@ -91,6 +91,29 @@ export function WorkoutExerciseEditor({
             disabled={disabled}
             keyboardType="number-pad"
             maxLength={4}
+          />
+        )}
+      />
+
+      <Controller
+        control={control}
+        name={`${path}.observations`}
+        render={({ field, fieldState }) => (
+          <Input
+            ref={field.ref}
+            label="Observações"
+            accessibilityLabel={`${exerciseName}: observações`}
+            placeholder="Regulagem, pegada, cuidados…"
+            hint="Opcional. Aparece durante o treino."
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+            disabled={disabled}
+            maxLength={WORKOUT_OBSERVATIONS_MAX_LENGTH}
+            multiline
+            numberOfLines={2}
+            textAlignVertical="top"
           />
         )}
       />

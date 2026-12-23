@@ -19,19 +19,26 @@ import {
 import { syncPendingUploads } from '@/lib/sync/pendingQueue';
 import { generateUuid } from '@/utils/uuid';
 
+import { readLastPerformance } from './lastPerformance';
 import { buildWorkoutSessionPayload, validateWorkoutSessionPayload } from './logic/payload';
 import { resolveRestSeconds } from './logic/restDuration';
 import { adjust, restEndsAtFrom } from './logic/restTimer';
+import type { ParsedRowInputs } from './logic/rowInputs';
 import { orderedExercises, type SessionRow } from './logic/sessionRows';
 import * as repository from './repository';
 import type {
   ActiveSession,
   CompletedSet,
+  CompletedSetPatch,
   CreateWorkoutSessionRequest,
+  LastPerformanceResponse,
   RowDraft,
   SessionDraft,
   WorkoutSessionResponse,
 } from './types';
+
+/** Valores já validados de uma linha (`parseRowInputs`). */
+export type CompletedValues = Omit<Extract<ParsedRowInputs, { ok: true }>, 'ok'>;
 
 export type SessionStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -69,9 +76,12 @@ interface ActiveSessionState {
   hydrate: () => Promise<void>;
   /** Começa um treino com a ficha (já lida do cache/API). Se já há um em andamento, mantém ele. */
   start: (workout: WorkoutResponse, now?: Date) => Promise<void>;
+  /** Preenche as dicas do treino que começou sem elas. As que já existem não mudam. */
+  fillLastPerformance: (lastPerformance: LastPerformanceResponse[]) => Promise<void>;
   /** Conclui a linha e dispara o descanso do exercício. */
-  completeSet: (row: SessionRow, weightKg: number, reps: number, now?: Date) => Promise<void>;
-  updateSet: (rowKey: string, weightKg: number, reps: number) => Promise<void>;
+  completeSet: (row: SessionRow, values: CompletedValues, now?: Date) => Promise<void>;
+  /** Corrige os campos informados de uma série já concluída. */
+  updateSet: (rowKey: string, patch: CompletedSetPatch) => Promise<void>;
   undoSet: (rowKey: string) => Promise<void>;
   setRowDraft: (rowKey: string, draft: RowDraft) => Promise<void>;
   addExtraRow: (workoutExerciseId: number) => Promise<void>;
@@ -173,6 +183,7 @@ export const useActiveSessionStore = create<ActiveSessionState>()((set, get) => 
           clientId: generateUuid(),
           workout,
           startedAt: now.toISOString(),
+          lastPerformance: await readLastPerformance(workout.id),
         });
       } catch {
         // A tela mostra o erro com "Tentar de novo" (que relê do banco).
@@ -186,7 +197,20 @@ export const useActiveSessionStore = create<ActiveSessionState>()((set, get) => 
       }
     },
 
-    completeSet: async (row, weightKg, reps, now = new Date()) => {
+    fillLastPerformance: async (lastPerformance) => {
+      const { session } = get();
+      if (!session || session.lastPerformance !== null) {
+        return;
+      }
+      set({ session: { ...session, lastPerformance } });
+      try {
+        await repository.fillLastPerformance(session.clientId, lastPerformance);
+      } catch {
+        // Ficam só na memória: ao reabrir o treino, a tela busca de novo.
+      }
+    },
+
+    completeSet: async (row, values, now = new Date()) => {
       const { session, sets, profileRestSeconds } = get();
       if (!session) {
         return;
@@ -200,9 +224,11 @@ export const useActiveSessionStore = create<ActiveSessionState>()((set, get) => 
         plannedSetId: row.plannedSetId,
         order,
         setType: row.setType,
-        weightKg,
-        reps,
+        weight: values.weight,
+        weightType: values.weightType,
+        reps: values.reps,
         completedAt: now.toISOString(),
+        observations: values.observations,
       };
       await repository.saveCompletedSet(session.clientId, completed);
 
@@ -233,14 +259,14 @@ export const useActiveSessionStore = create<ActiveSessionState>()((set, get) => 
       await replaceRest(restEndsAtFrom(now, restSeconds));
     },
 
-    updateSet: async (rowKey, weightKg, reps) => {
-      const { session, sets } = get();
+    updateSet: async (rowKey, patch) => {
+      const { session } = get();
       if (!session) {
         return;
       }
-      await repository.updateCompletedSet(session.clientId, rowKey, weightKg, reps);
+      await repository.updateCompletedSet(session.clientId, rowKey, patch);
       set({
-        sets: sets.map((item) => (item.rowKey === rowKey ? { ...item, weightKg, reps } : item)),
+        sets: get().sets.map((item) => (item.rowKey === rowKey ? { ...item, ...patch } : item)),
       });
     },
 
@@ -251,6 +277,12 @@ export const useActiveSessionStore = create<ActiveSessionState>()((set, get) => 
       }
       await repository.deleteCompletedSet(session.clientId, rowKey);
       set({ sets: sets.filter((item) => item.rowKey !== rowKey) });
+
+      // A observação digitada volta para o rascunho: desfazer por engano não pode apagar o texto.
+      const observations = sets.find((item) => item.rowKey === rowKey)?.observations;
+      if (observations && session.draft.inputs[rowKey]?.observations === undefined) {
+        await get().setRowDraft(rowKey, { observations });
+      }
     },
 
     setRowDraft: async (rowKey, rowDraft) => {

@@ -3,7 +3,7 @@ import type { Path } from 'react-hook-form';
 import type { WorkoutFormInput } from '../schemas';
 
 const ROOT_FIELDS = new Set(['name', 'observations', 'daysOfWeek', 'exercises']);
-const EXERCISE_FIELDS = new Set(['exerciseId', 'restSeconds', 'plannedSets']);
+const EXERCISE_FIELDS = new Set(['exerciseId', 'restSeconds', 'observations', 'plannedSets']);
 const SET_FIELDS = new Set(['quantity', 'setType', 'targetRepsMin', 'targetRepsMax']);
 
 const asPath = (path: string) => path as Path<WorkoutFormInput>;

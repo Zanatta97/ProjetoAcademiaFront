@@ -48,6 +48,8 @@ export const endpoints = {
     archive: (workoutId: string) => `/api/workouts/${id(workoutId)}/archive`,
     /** `POST` (200 com a ficha). */
     unarchive: (workoutId: string) => `/api/workouts/${id(workoutId)}/unarchive`,
+    /** `GET`. Séries da última execução, por exercício. */
+    lastPerformance: (workoutId: string) => `/api/workouts/${id(workoutId)}/last-performance`,
   },
   workoutSessions: {
     /** `GET` paginado e `POST` (201; reenvio do mesmo `clientId` devolve a já gravada). */

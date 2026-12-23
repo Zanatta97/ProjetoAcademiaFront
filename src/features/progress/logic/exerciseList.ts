@@ -1,15 +1,17 @@
 /** Lista da aba Progresso: um item por exercício treinado no período. */
 import type { ExerciseResponse } from '@/features/exercises/types';
+import type { Load } from '@/features/sessions/weightTypes';
 
 import type { ExerciseProgressResponse } from '../types';
-import { bestOverall } from './chartSeries';
+import { bestOverall, loadGroupsByRecency } from './chartSeries';
 
 export interface ExerciseProgressSummary {
   exerciseName: string;
   /** Pelo catálogo (a resposta da API não traz o id). `null`: nome não achado ou repetido. */
   exerciseId: number | null;
   isArchived: boolean;
-  bestWeightKg: number;
+  /** Melhor carga do grupo (kg/lb ou placas) usado mais recentemente, na unidade registrada. */
+  bestLoad: Load;
   bestReps: number;
   /** Dias com registro no período. */
   recordCount: number;
@@ -59,7 +61,8 @@ export function summarizeExercisesProgress(
   const summaries: ExerciseProgressSummary[] = [];
 
   for (const response of responses) {
-    const best = bestOverall(response.progress);
+    const [group] = loadGroupsByRecency(response.progress);
+    const best = group ? bestOverall(response.progress, group) : null;
     if (!best) {
       continue;
     }
@@ -72,7 +75,7 @@ export function summarizeExercisesProgress(
       exerciseName: response.exerciseName,
       exerciseId: exercise?.id ?? null,
       isArchived: exercise?.isArchived ?? false,
-      bestWeightKg: best.weightKg,
+      bestLoad: { weight: best.weight, weightType: best.weightType },
       bestReps: best.reps,
       recordCount: new Set(response.progress.map((point) => point.recordedDate)).size,
       lastDate,

@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Trophy } from 'lucide-react-native';
 
 import { Badge, Card, Mono, Text } from '@/components/ui';
 import type { WorkoutSessionResponse } from '@/features/sessions/types';
+import { formatLoad } from '@/features/sessions/weightTypes';
 import { SetTypeTag } from '@/features/workouts/components/SetTypeTag';
 import { opacity, radius, spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 import { formatDate, formatTime, formatWeekday } from '@/utils/dates';
@@ -82,16 +83,23 @@ export function SessionHistoryItem({
                   key={`${set.order}-${set.completedAt}`}
                   style={[styles.set, set.isPersonalRecord && styles.recordSet]}
                   accessible
-                  accessibilityLabel={`${formatWeight(set.weightKg)} por ${set.reps} repetições${
+                  accessibilityLabel={`${formatLoad(set)} por ${set.reps} repetições${
                     set.isPersonalRecord ? ', recorde pessoal' : ''
-                  }`}
+                  }${set.observations ? `. ${set.observations}` : ''}`}
                 >
-                  <SetTypeTag setType={set.setType} />
-                  <View style={styles.flex} />
-                  {set.isPersonalRecord && <Trophy size={14} color={colors.amberText} />}
-                  <Mono variant="small" color={set.isPersonalRecord ? 'amberText' : 'textMain'}>
-                    {formatWeight(set.weightKg)} × {set.reps}
-                  </Mono>
+                  <View style={styles.setRow}>
+                    <SetTypeTag setType={set.setType} />
+                    <View style={styles.flex} />
+                    {set.isPersonalRecord && <Trophy size={14} color={colors.amberText} />}
+                    <Mono variant="small" color={set.isPersonalRecord ? 'amberText' : 'textMain'}>
+                      {formatLoad(set)} × {set.reps}
+                    </Mono>
+                  </View>
+                  {set.observations && (
+                    <Text variant="caption" color="textMuted">
+                      {set.observations}
+                    </Text>
+                  )}
                 </View>
               ))}
             </View>
@@ -141,12 +149,15 @@ const createStyles = (colors: Palette) =>
       gap: spacing.xs,
     },
     set: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
+      gap: spacing.xxs,
       paddingVertical: spacing.xs,
       paddingHorizontal: spacing.sm,
       borderRadius: radius.sm,
+    },
+    setRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
     },
     recordSet: {
       backgroundColor: colors.amberSoft,

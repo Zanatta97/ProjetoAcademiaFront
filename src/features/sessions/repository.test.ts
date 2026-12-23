@@ -72,7 +72,9 @@ describe('loadActiveSession', () => {
         planned_set_id: '100',
         order: 1,
         set_type: 'Working',
-        weight_kg: 80,
+        weight: 80,
+        weight_type: 'Kg',
+        observations: null,
         reps: 8,
         completed_at: '2026-12-05T19:10:00.000Z',
       },
@@ -89,6 +91,7 @@ describe('loadActiveSession', () => {
       restNotificationId: 'n1',
       currentExerciseIndex: 1,
       draft: { inputs: { '10:1': { weight: '80' } }, extraRows: { '10': 1 } },
+      lastPerformance: null,
     });
     expect(loaded?.sets).toEqual([
       {
@@ -97,7 +100,9 @@ describe('loadActiveSession', () => {
         plannedSetId: 100,
         order: 1,
         setType: 'Working',
-        weightKg: 80,
+        weight: 80,
+        weightType: 'Kg',
+        observations: null,
         reps: 8,
         completedAt: '2026-12-05T19:10:00.000Z',
       },
@@ -132,6 +137,7 @@ describe('escrita', () => {
       clientId: 'c1',
       workout,
       startedAt: '2026-12-05T19:00:00.000Z',
+      lastPerformance: null,
     });
 
     expect(started).toBe(false);
@@ -142,6 +148,7 @@ describe('escrita', () => {
       JSON.stringify(workout),
       '2026-12-05T19:00:00.000Z',
       JSON.stringify({ inputs: {}, extraRows: {} }),
+      null,
     ]);
   });
 
@@ -152,16 +159,18 @@ describe('escrita', () => {
       plannedSetId: null,
       order: 3,
       setType: 'Drop',
-      weightKg: 40,
+      weight: 40,
+      weightType: 'Lb',
+      observations: 'Pegada aberta',
       reps: 10,
       completedAt: '2026-12-05T19:10:00.000Z',
     });
-    await updateCompletedSet('c1', '10:0', 42.5, 9);
+    await updateCompletedSet('c1', '10:0', { weight: 42.5, weightType: 'Kg', reps: 9 });
     await deleteCompletedSet('c1', '10:0');
 
     expect(runSql()).toEqual([
       expect.stringContaining('INSERT OR REPLACE INTO session_sets'),
-      'UPDATE session_sets SET weight_kg = ?, reps = ? WHERE client_id = ? AND row_key = ?',
+      'UPDATE session_sets SET weight = ?, weight_type = ?, reps = ? WHERE client_id = ? AND row_key = ?',
       'DELETE FROM session_sets WHERE client_id = ? AND row_key = ?',
     ]);
     expect(mockDb.runAsync.mock.calls[0]?.slice(1)).toEqual([
@@ -172,10 +181,12 @@ describe('escrita', () => {
       3,
       'Drop',
       40,
+      'Lb',
       10,
       '2026-12-05T19:10:00.000Z',
+      'Pegada aberta',
     ]);
-    expect(mockDb.runAsync.mock.calls[1]?.slice(1)).toEqual([42.5, 9, 'c1', '10:0']);
+    expect(mockDb.runAsync.mock.calls[1]?.slice(1)).toEqual([42.5, 'Kg', 9, 'c1', '10:0']);
   });
 
   it('grava o descanso com a notificação e o rascunho', async () => {

@@ -4,11 +4,11 @@ import { Trophy } from 'lucide-react-native';
 
 import { Mono, Text } from '@/components/ui';
 import { gradientDirection, radius, spacing, useTheme } from '@/theme';
-import { formatWeight } from '@/utils/format';
 
-export interface PersonalRecord {
+import { formatLoad, type Load } from '../weightTypes';
+
+export interface PersonalRecord extends Load {
   exerciseName: string;
-  weightKg: number;
   reps: number;
 }
 
@@ -39,13 +39,13 @@ export function PersonalRecordCard({ records }: PersonalRecordCardProps) {
           key={`${record.exerciseName}-${index}`}
           style={styles.record}
           accessible
-          accessibilityLabel={`${record.exerciseName}: ${formatWeight(record.weightKg)} por ${record.reps} repetições`}
+          accessibilityLabel={`${record.exerciseName}: ${formatLoad(record)} por ${record.reps} repetições`}
         >
           <Text variant="bodyStrong" color="onAccent" style={styles.name} numberOfLines={1}>
             {record.exerciseName}
           </Text>
           <Mono variant="body" color="onAccent">
-            {formatWeight(record.weightKg)} × {record.reps}
+            {formatLoad(record)} × {record.reps}
           </Mono>
         </View>
       ))}

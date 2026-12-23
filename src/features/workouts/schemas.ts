@@ -134,6 +134,16 @@ export const plannedSetSchema = z
     });
   });
 
+/** Observação da ficha ou do exercício. Opcional: vazia vai como `null`. */
+const observationsSchema = z
+  .string()
+  .trim()
+  .max(
+    WORKOUT_OBSERVATIONS_MAX_LENGTH,
+    `As observações podem ter até ${WORKOUT_OBSERVATIONS_MAX_LENGTH} caracteres.`,
+  )
+  .transform((value) => value || null);
+
 export const workoutExerciseSchema = z
   .object({
     exerciseId: z.number().int().positive('Escolha o exercício.'),
@@ -154,11 +164,13 @@ export const workoutExerciseSchema = z
       }
       return value;
     }),
+    observations: observationsSchema,
     plannedSets: z.array(plannedSetSchema).min(1, 'Adicione ao menos 1 série.'),
   })
-  .transform(({ exerciseId, restSeconds, plannedSets }): WorkoutExerciseRequest => ({
+  .transform(({ exerciseId, restSeconds, observations, plannedSets }): WorkoutExerciseRequest => ({
     exerciseId,
     restSeconds,
+    observations,
     plannedSets,
   }));
 
@@ -169,15 +181,7 @@ export const workoutSchema = z
       .trim()
       .min(1, 'Informe o nome da ficha.')
       .max(WORKOUT_NAME_MAX_LENGTH, `O nome pode ter até ${WORKOUT_NAME_MAX_LENGTH} caracteres.`),
-    // Opcional: vazio vai como `null`.
-    observations: z
-      .string()
-      .trim()
-      .max(
-        WORKOUT_OBSERVATIONS_MAX_LENGTH,
-        `As observações podem ter até ${WORKOUT_OBSERVATIONS_MAX_LENGTH} caracteres.`,
-      )
-      .transform((value) => value || null),
+    observations: observationsSchema,
     // A API aceita ficha sem dia (`"None"`): é a ficha avulsa, que não entra no "planejado".
     daysOfWeek: z.array(z.enum(DAYS_OF_WEEK)),
     exercises: z.array(workoutExerciseSchema).min(1, 'Adicione ao menos 1 exercício.'),

@@ -168,6 +168,7 @@ export function toWorkoutExerciseFormInput(
     exerciseId: exercise.exerciseId,
     exerciseName: exercise.exerciseName,
     restSeconds: toText(exercise.restSeconds),
+    observations: exercise.observations ?? '',
     plannedSets: byOrder(exercise.plannedSets).map(toPlannedSetFormInput),
   };
 }
@@ -181,6 +182,7 @@ export function newWorkoutExerciseForm(exercise: {
     exerciseId: exercise.id,
     exerciseName: exercise.name,
     restSeconds: '',
+    observations: '',
     plannedSets: [emptyPlannedSetForm()],
   };
 }
@@ -211,6 +213,8 @@ export function toWorkoutRequest(workout: WorkoutResponse): CreateWorkoutRequest
     exercises: byOrder(workout.exercises).map((exercise) => ({
       exerciseId: exercise.exerciseId,
       restSeconds: exercise.restSeconds,
+      // Ficha gravada no aparelho antes de o campo existir vem sem ele.
+      observations: exercise.observations ?? null,
       plannedSets: byOrder(exercise.plannedSets).map((set) =>
         set.setType === 'Drop'
           ? {

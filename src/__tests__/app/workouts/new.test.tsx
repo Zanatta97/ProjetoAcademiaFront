@@ -113,6 +113,10 @@ describe('NewWorkoutScreen', () => {
       '8',
     );
     await fireEvent.changeText(screen.getByLabelText('Supino reto: descanso em segundos'), '120');
+    await fireEvent.changeText(
+      screen.getByLabelText('Supino reto: observações'),
+      'Banco no furo 3',
+    );
 
     await fireEvent.press(screen.getByRole('button', { name: 'Criar ficha' }));
 
@@ -124,6 +128,7 @@ describe('NewWorkoutScreen', () => {
         {
           exerciseId: 1,
           restSeconds: 120,
+          observations: 'Banco no furo 3',
           plannedSets: [
             { quantity: 1, setType: 'WarmUp', targetRepsMin: 15, targetRepsMax: null },
             { quantity: 3, setType: 'Working', targetRepsMin: 6, targetRepsMax: 8 },
@@ -160,6 +165,7 @@ describe('NewWorkoutScreen', () => {
           {
             exerciseId: 1,
             restSeconds: null,
+            observations: null,
             plannedSets: [
               {
                 quantity: 1,

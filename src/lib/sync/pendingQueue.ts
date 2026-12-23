@@ -10,7 +10,12 @@ import { useQuery } from '@tanstack/react-query';
 import { createCardioSession } from '@/features/cardio/api';
 import type { CreateCardioSessionRequest } from '@/features/cardio/types';
 import { createWorkoutSession } from '@/features/sessions/api';
-import type { CreateWorkoutSessionRequest } from '@/features/sessions/types';
+import { lastPerformanceKeys, refreshLastPerformance } from '@/features/sessions/lastPerformance';
+import { upgradeWorkoutPayload } from '@/features/sessions/logic/upgradePayload';
+import type {
+  CreateWorkoutSessionRequest,
+  WorkoutSessionResponse,
+} from '@/features/sessions/types';
 import { useAuthStore } from '@/lib/auth/authStore';
 import { ApiError, NetworkError } from '@/lib/http/ApiError';
 import { getErrorMessage } from '@/lib/http/problemDetails';
@@ -31,9 +36,13 @@ export type { PendingUpload, UploadKind } from './pendingStore';
 
 type Sender = (payload: unknown) => Promise<unknown>;
 
-/** Quem envia cada tipo. O payload foi montado e validado pela feature ao finalizar. */
+/**
+ * Quem envia cada tipo. O payload foi montado e validado pela feature ao finalizar; o treino gravado
+ * por uma versão antiga do app é convertido aqui, inclusive o que estava parado com erro.
+ */
 const senders: Record<UploadKind, Sender> = {
-  workout: (payload) => createWorkoutSession(payload as CreateWorkoutSessionRequest),
+  workout: (payload) =>
+    createWorkoutSession(upgradeWorkoutPayload(payload) as CreateWorkoutSessionRequest),
   cardio: (payload) => createCardioSession(payload as CreateCardioSessionRequest),
 };
 
@@ -48,6 +57,7 @@ const SYNCED_QUERY_KEYS = [
   ['workoutSessions'],
   ['cardioSessions'],
   ['exerciseProgress'],
+  lastPerformanceKeys.all,
 ] as const;
 
 export interface SentUpload {
@@ -203,6 +213,13 @@ export async function syncPendingUploads(options: ProcessOptions = {}): Promise<
       await Promise.all(
         SYNCED_QUERY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
+      // Em segundo plano: o resumo do treino não espera as dicas do próximo.
+      const workoutIds = result.sent
+        .filter((item) => item.kind === 'workout')
+        .map((item) => (item.response as WorkoutSessionResponse).workoutId);
+      for (const workoutId of new Set(workoutIds)) {
+        void refreshLastPerformance(workoutId);
+      }
     }
     return result;
   } finally {

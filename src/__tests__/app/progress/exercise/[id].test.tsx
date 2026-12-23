@@ -23,10 +23,10 @@ const mockBack = jest.fn();
 const response: ExerciseProgressResponse = {
   exerciseName: 'Supino reto',
   progress: [
-    { recordedDate: '2026-11-10', weightKg: 80, reps: 8 },
-    { recordedDate: '2026-11-17', weightKg: 80, reps: 10 },
-    { recordedDate: '2026-11-24', weightKg: 77.5, reps: 12 },
-    { recordedDate: '2026-12-01', weightKg: 82.5, reps: 5 },
+    { recordedDate: '2026-11-10', weight: 80, weightType: 'Kg', weightKg: 80, reps: 8 },
+    { recordedDate: '2026-11-17', weight: 80, weightType: 'Kg', weightKg: 80, reps: 10 },
+    { recordedDate: '2026-11-24', weight: 77.5, weightType: 'Kg', weightKg: 77.5, reps: 12 },
+    { recordedDate: '2026-12-01', weight: 82.5, weightType: 'Kg', weightKg: 82.5, reps: 5 },
   ],
 };
 
@@ -97,6 +97,28 @@ describe('ExerciseProgressScreen', () => {
     expect(screen.getByTestId('mock-line-chart').props.accessibilityHint).toBe(
       '10/11=80;17/11=80;24/11=77.5;01/12=82.5',
     );
+  });
+
+  it('kg/lb e placas têm evoluções separadas, cada uma na própria unidade', async () => {
+    mockUseProgress.mockReturnValue(
+      loaded({
+        exerciseName: 'Supino reto',
+        progress: [
+          { recordedDate: '2026-11-10', weight: 100, weightType: 'Lb', weightKg: 45.36, reps: 8 },
+          { recordedDate: '2026-11-17', weight: 10, weightType: 'Plate', weightKg: null, reps: 9 },
+        ],
+      }),
+    );
+    await render(<ExerciseProgressScreen />);
+
+    // Abre no grupo usado mais recentemente.
+    expect(screen.getByRole('button', { name: 'Placas' })).toBeSelected();
+    expect(screen.getAllByText('10 placas × 9').length).toBeGreaterThan(0);
+    expect(screen.queryByText('100 lb × 8')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Kg e lb' }));
+    expect(screen.getAllByText('100 lb × 8').length).toBeGreaterThan(0);
+    expect(screen.queryByText('10 placas × 9')).not.toBeOnTheScreen();
   });
 
   it('sem registro no período, explica e sugere um período maior', async () => {

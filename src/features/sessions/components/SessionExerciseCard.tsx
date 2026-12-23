@@ -6,8 +6,9 @@ import { describePlannedSet, formatRest } from '@/features/workouts/logic/planne
 import type { WorkoutExerciseResponse } from '@/features/workouts/types';
 import { spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 
-import type { RowInputValues } from '../logic/rowInputs';
+import { EMPTY_ROW_VALUES, type RowInputValues } from '../logic/rowInputs';
 import type { SessionRow } from '../logic/sessionRows';
+import type { WeightType } from '../weightTypes';
 import { SessionSetRow, SET_ROW_COLUMNS } from './SessionSetRow';
 
 export interface SessionExerciseCardProps {
@@ -24,12 +25,14 @@ export interface SessionExerciseCardProps {
   isCurrent: boolean;
   onChangeWeight: (row: SessionRow, text: string) => void;
   onChangeReps: (row: SessionRow, text: string) => void;
+  onChangeWeightType: (row: SessionRow, weightType: WeightType) => void;
+  onChangeObservations: (row: SessionRow, text: string) => void;
   onToggleComplete: (row: SessionRow) => void;
   onAddExtra: () => void;
   onRemoveExtra: () => void;
 }
 
-/** Um exercício do treino ativo: nome, alvo, descanso e as linhas de série. */
+/** Um exercício do treino ativo: nome, alvo, descanso, observação e as linhas de série. */
 export function SessionExerciseCard({
   exercise,
   position,
@@ -41,6 +44,8 @@ export function SessionExerciseCard({
   isCurrent,
   onChangeWeight,
   onChangeReps,
+  onChangeWeightType,
+  onChangeObservations,
   onToggleComplete,
   onAddExtra,
   onRemoveExtra,
@@ -53,6 +58,7 @@ export function SessionExerciseCard({
     .map(describePlannedSet)
     .join(' · ');
   const lastRow = rows[rows.length - 1];
+  const hasHints = rows.some((row) => values.get(row.key)?.hintReps != null);
   const removableKey = lastRow?.isExtra && !completedKeys.has(lastRow.key) ? lastRow.key : null;
 
   return (
@@ -74,6 +80,12 @@ export function SessionExerciseCard({
               Descanso {formatRest(restSeconds)}
             </Text>
           </View>
+          {exercise.observations && <Text variant="caption">{exercise.observations}</Text>}
+          {hasHints && (
+            <Text variant="caption" color="textMuted">
+              Em cinza nos campos: a última vez neste treino.
+            </Text>
+          )}
         </View>
         <Badge
           mono
@@ -91,7 +103,7 @@ export function SessionExerciseCard({
           Alvo
         </Text>
         <Text variant="label" color="textMuted" align="center" style={styles.weightColumn}>
-          Kg
+          Carga
         </Text>
         <Text variant="label" color="textMuted" align="center" style={styles.repsColumn}>
           Reps
@@ -100,18 +112,19 @@ export function SessionExerciseCard({
       </View>
 
       {rows.map((row, index) => {
-        const value = values.get(row.key) ?? { weight: '', reps: '' };
+        const value = values.get(row.key) ?? EMPTY_ROW_VALUES;
         return (
           <View key={row.key} style={index > 0 && styles.rowDivider}>
             <SessionSetRow
               row={row}
               exerciseName={exercise.exerciseName}
-              weight={value.weight}
-              reps={value.reps}
+              values={value}
               completed={completedKeys.has(row.key)}
               error={errors[row.key]}
               onChangeWeight={(text) => onChangeWeight(row, text)}
               onChangeReps={(text) => onChangeReps(row, text)}
+              onChangeWeightType={(weightType) => onChangeWeightType(row, weightType)}
+              onChangeObservations={(text) => onChangeObservations(row, text)}
               onToggleComplete={() => onToggleComplete(row)}
               onRemove={row.key === removableKey ? onRemoveExtra : undefined}
             />

@@ -1,10 +1,11 @@
 import type { CreateWorkoutSessionRequest, WorkoutSessionResponse } from '../types';
+import { normalizeSessionSet } from '../normalize';
+import type { Load } from '../weightTypes';
 import { totalVolume } from './volume';
 
-export interface SessionSummaryRecord {
+export interface SessionSummaryRecord extends Load {
   exerciseId: number;
   exerciseName: string;
-  weightKg: number;
   reps: number;
 }
 
@@ -32,10 +33,12 @@ export function summarizeSession(
       setCount: response.sets.length,
       records: response.sets
         .filter((set) => set.isPersonalRecord)
+        .map(normalizeSessionSet)
         .map((set) => ({
           exerciseId: set.exerciseId,
           exerciseName: exerciseNames[set.exerciseId] ?? 'Exercício',
-          weightKg: set.weightKg,
+          weight: set.weight,
+          weightType: set.weightType,
           reps: set.reps,
         })),
     };

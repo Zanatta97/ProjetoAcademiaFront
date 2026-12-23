@@ -68,7 +68,8 @@ Fichas: o formulário (`features/workouts/components/WorkoutForm.tsx`) recebe o 
 que embrulha o `selectionStore` e o `router.push`. **Iniciar** abre
 `/session/active?workoutId=<id>`. A aba Treinos busca
 o detalhe de cada ficha ativa: mostra o tamanho (o resumo da API não traz) e deixa a ficha gravada
-no `api_cache` (`workouts:<id>`) para o treino offline.
+no `api_cache` (`workouts:<id>`) para o treino offline, junto com as dicas da última execução
+(`workouts:<id>:last-performance`).
 
 Treino ativo (`/session/active`): se já existe sessão no SQLite, retoma ela (o `workoutId` da rota
 só vale para começar um treino novo; outro id mostra o aviso "Você já tem um treino em andamento").
@@ -401,16 +402,16 @@ await dialog.alert({ title: 'Não foi possível finalizar', message: 'Motivo.' }
 | Perfil | `GET /api/profile` (sem perfil salvo, 200 com os padrões: `heightCm: null`, meta 0, descanso 90, `America/Sao_Paulo`), `PUT /api/profile` (200; cria ou atualiza), `GET /api/profile/bmi` (404 sem perfil ou sem peso; 400 sem altura) | `UserProfileResponse { userId, heightCm?, weeklyCardioGoalMinutes, defaultRestTimeSeconds, timeZone }`; `UpsertUserProfileRequest` igual sem `userId`; `UserProfileBMIResponse { lastWeightDate, lastWeightKg, bmi }` |
 | Peso | `GET /api/weight-entries` (paginado), `GET /{id}`, `POST` (201), `DELETE /{id}` (204; 404 se não existe) | `WeightEntryRequest { entryDate, weight }`; `WeightEntryResponse { id, userId, entryDate, weight }` |
 | Exercícios | `GET /api/exercises` (paginado, `search`, `muscleGroup`, `includeArchived`), `GET /{id}`, `POST` (201), `PUT /{id}`, `POST /{id}/archive` e `POST /{id}/unarchive` (200 com o exercício; global → 400) | `ExerciseResponse { id, name, muscleGroup, isArchived, observations?, isGlobal }`; `Create/UpdateExerciseRequest { name, muscleGroup, observations? }` |
-| Fichas | `GET /api/workouts?includeArchived` (sem paginação), `GET /{id}`, `POST` (201; exercício inexistente → 404), `PUT /{id}`, `POST /{id}/archive` e `POST /{id}/unarchive` (200 com a ficha) | `WorkoutSummaryResponse { id, name, daysOfWeek }`; `WorkoutResponse { id, name, observations?, daysOfWeek, exercises: WorkoutExerciseResponse[] }`; `WorkoutExerciseResponse { id, exerciseId, exerciseName, order, restSeconds?, plannedSets }`; `PlannedSetResponse { id, order, quantity, setType, targetRepsMin?, targetRepsMax?, dropTargetReps? }`; request: `{ name, observations?, daysOfWeek, exercises: [{ exerciseId, restSeconds?, plannedSets: [{ quantity, setType, targetRepsMin, targetRepsMax?, dropTargetReps? }] }] }` |
-| Sessões | `POST /api/workout-sessions` (201; reenvio do mesmo `clientId` devolve a já gravada), `GET` (paginado), `GET /{id}` | `CreateWorkoutSessionRequest { clientId, workoutId, startedAt, finishedAt, observations?, sets: [{ exerciseId, plannedSetId?, setType, weightKg, reps, completedAt }] }`; `WorkoutSessionResponse { id, clientId, workoutId, startedAt, finishedAt, durationSeconds, totalVolumeKg, observations?, sets: SessionSetResponse[] }` (`isPersonalRecord` por série) |
+| Fichas | `GET /api/workouts?includeArchived` (sem paginação), `GET /{id}`, `POST` (201; exercício inexistente → 404), `PUT /{id}`, `POST /{id}/archive` e `POST /{id}/unarchive` (200 com a ficha), `GET /{id}/last-performance` (404 sem a ficha; lista vazia sem histórico) | `WorkoutSummaryResponse { id, name, daysOfWeek }`; `WorkoutResponse { id, name, observations?, daysOfWeek, exercises: WorkoutExerciseResponse[] }`; `WorkoutExerciseResponse { id, exerciseId, exerciseName, order, restSeconds?, observations?, plannedSets }`; `PlannedSetResponse { id, order, quantity, setType, targetRepsMin?, targetRepsMax?, dropTargetReps? }`; request: `{ name, observations?, daysOfWeek, exercises: [{ exerciseId, restSeconds?, observations?, plannedSets: [{ quantity, setType, targetRepsMin, targetRepsMax?, dropTargetReps? }] }] }`; `LastPerformanceResponse { exerciseId, sets: [{ setType, setNumber, weight, weightType, reps, observations? }] }` (`setNumber`: posição dentro do tipo, a partir de 1, por exercício) |
+| Sessões | `POST /api/workout-sessions` (201; reenvio do mesmo `clientId` devolve a já gravada), `GET` (paginado), `GET /{id}` | `CreateWorkoutSessionRequest { clientId, workoutId, startedAt, finishedAt, observations?, sets: [{ exerciseId, plannedSetId?, setType, weight, weightType, reps, completedAt, observations? }] }`; `WorkoutSessionResponse { id, clientId, workoutId, startedAt, finishedAt, durationSeconds, totalVolumeKg, observations?, sets: SessionSetResponse[] }` (por série: `weight`, `weightType` (`Kg` \| `Lb` \| `Plate`), `weightKg` (`null` em `Plate`), `observations?` e `isPersonalRecord`) |
 | Cardio | `POST /api/cardio-sessions` (201; reenvio do mesmo `clientId` devolve o já gravado), `GET` (paginado), `GET /{id}` | `CreateCardioSessionRequest { clientId, startedAt, finishedAt }`; `CardioSessionResponse { id, startedAt, finishedAt }` |
 | Dashboard | `GET /api/dashboard/weekly?startDate=` (opcional; a API recua até a segunda) | `WeeklyDashboardResponse { weekStart, weekEnd, timeZone, workouts: { planned, completed }, weekTotalVolumeKg, previousWeekTotalVolumeKg, cardioProgress: { minutesCompleted, goalMinutes, sessionCount }, activeWorkoutTimeSeconds, totalActiveTimeSeconds, weeklyWorkouts: WorkoutResponse[], days: [{ date, plannedWorkoutIds, sessions: [{ id, clientId, workoutId, startedAt, durationSeconds, totalVolumeKg, personalRecordCount }], cardioMinutesCompleted }] }` |
-| Progresso | `GET /api/exercises/{id}/progress?startDate&endDate` (`ExercisesController`); `GET /api/dashboard/progress?startDate&endDate&includeArchivedExercises` (`DashboardController`, devolve a lista) | `GetExercisesProgressResponse { exerciseName, progress: [{ recordedDate, reps, weightKg }] }`: um ponto por dia (melhor série de `Working`/`Drop`: maior carga, depois mais repetições), em ordem cronológica |
+| Progresso | `GET /api/exercises/{id}/progress?startDate&endDate` (`ExercisesController`); `GET /api/dashboard/progress?startDate&endDate&includeArchivedExercises` (`DashboardController`, devolve a lista) | `GetExercisesProgressResponse { exerciseName, progress: [{ recordedDate, reps, weight, weightType, weightKg? }] }`: um ponto por dia e grupo de carga, kg/lb ou placas (melhor série de `Working`/`Drop`: maior carga, depois mais repetições), em ordem cronológica |
 
 ### Fichas: regras espelhadas no app
 
 - Validação do zod (`features/workouts/schemas.ts`) igual aos validators da API: nome 1–100,
-  observações até 500, ao menos 1 exercício, descanso opcional > 0, quantidade > 0, repetições > 0,
+  observações (da ficha e de cada exercício) até 500, ao menos 1 exercício, descanso opcional > 0, quantidade > 0, repetições > 0,
   faixa com máximo > mínimo, drop com ao menos 2 etapas > 0. Tetos de bom senso do app: 20 séries,
   100 repetições, 3600 s de descanso, 6 etapas.
 - Dias são opcionais: a API aceita `"None"` (ficha avulsa, fora do "planejado").
@@ -450,7 +451,7 @@ await dialog.alert({ title: 'Não foi possível finalizar', message: 'Motivo.' }
   início do treino (`workout_json`).
 - `POST /api/workout-sessions` com exercício inexistente responde 404 (`NotFoundException`): a
   fila trata como recusa definitiva, igual ao 400.
-- A API não limita a carga; o banco é `decimal(6,2)`. O app recusa acima de 9.999,99 kg para não
+- A API não limita a carga; o banco é `decimal(6,2)`. O app recusa acima de 9.999,99 (na unidade digitada) para não
   receber 500.
 - O `GlobalExceptionHandler` não repassa a mensagem da exceção: `DomainException`,
   `NotFoundException` e `ConflictException` chegam **sem `detail`**. O app mostra a mensagem
@@ -470,8 +471,8 @@ Migrations em `src/lib/db/migrations.ts`, aplicadas na abertura, versionadas por
 | Tabela | Uso |
 |---|---|
 | `api_cache` | `key` (PK), `json`, `updated_at` — último resultado de cada leitura cacheada (perfil, fichas, catálogo, dashboard, histórico) |
-| `active_session` | No máximo uma linha: `client_id`, `workout_id`, `workout_json` (ficha no início), `started_at`, `rest_ends_at`, `rest_notification_id`, `current_exercise_index`, `draft_json` (v2) |
-| `session_sets` | Séries **concluídas** da sessão ativa: `client_id`, `row_key` (v2), `exercise_id`, `planned_set_id`, `order` (sequência de conclusão), `set_type`, `weight_kg`, `reps`, `completed_at`. Único por `(client_id, row_key)` |
+| `active_session` | No máximo uma linha: `client_id`, `workout_id`, `workout_json` (ficha no início), `started_at`, `rest_ends_at`, `rest_notification_id`, `current_exercise_index`, `draft_json` (v2), `last_performance_json` (v3) |
+| `session_sets` | Séries **concluídas** da sessão ativa: `client_id`, `row_key` (v2), `exercise_id`, `planned_set_id`, `order` (sequência de conclusão), `set_type`, `weight` (era `weight_kg` até a v3), `weight_type` (v3), `reps`, `completed_at`, `observations` (v3). Único por `(client_id, row_key)` |
 | `active_cardio` | No máximo uma linha: `client_id`, `started_at` |
 | `pending_uploads` | Fila de envio: `client_id` (PK), `kind` (`workout` \| `cardio`), `payload_json`, `attempts`, `last_error`, `created_at` |
 
@@ -480,6 +481,8 @@ Regras:
 - Migration v2: `draft_json` guarda o que foi digitado nas linhas não concluídas e o número de
   séries extras por exercício; `row_key` (`<id do exercício na ficha>:<posição>`) liga a série à
   linha da tela, porque o mesmo exercício pode aparecer duas vezes na ficha.
+- Migration v3: `weight_kg` virou `weight`, na unidade de `weight_type` (as séries que já existiam
+  ficam em `Kg`); `last_performance_json` guarda as dicas copiadas ao iniciar o treino.
 - Treino e cardio gravam só no aparelho. Ao finalizar, o payload vai para `pending_uploads` e a
   sessão ativa sai **na mesma transação** (`features/sessions/repository.ts`); depois o envio é
   tentado na hora.
@@ -491,8 +494,11 @@ Regras:
   não roda.
 - Gatilhos: ao abrir o app (banco aberto e sessão lida), ao voltar do segundo plano (`AppState`),
   ao finalizar e no "Enviar agora". Com algum envio concluído, invalida as consultas
-  `['dashboard']`, `['workoutSessions']`, `['cardioSessions']` e `['exerciseProgress']`. Reenvio é
-  seguro: a API deduplica por `(user_id, client_id)`.
+  `['dashboard']`, `['workoutSessions']`, `['cardioSessions']`, `['exerciseProgress']` e
+  `['lastPerformance']` e busca de novo as dicas da ficha enviada. Reenvio é seguro: a API deduplica
+  por `(user_id, client_id)`.
+- Treino que entrou na fila no formato antigo (só `weightKg`) é convertido para `weight` em `Kg` na
+  hora do envio (`logic/upgradePayload.ts`).
 - O payload é validado no app antes de entrar na fila, com as regras dos validators da API
   (`logic/payload.ts`): o que a API recusaria para sempre não vai para a fila.
 - Leituras usam `cachedQuery`: tenta a rede, grava em `api_cache`; sem rede, devolve o cache e
@@ -529,9 +535,16 @@ Segue o planejamento geral (guarda `restEndsAt`, não um contador). Específico 
   linha **por etapa** (a API registra uma série por etapa). Rótulos: `W` aquecimento, `P`
   preparação, `1`, `2`… trabalho, `D` drop. Série extra é de trabalho, sem `plannedSetId`, e só a
   última extra não concluída pode ser removida.
-- Campos: a linha mostra o que foi digitado; sem isso, a série concluída; sem isso, a linha anterior
-  do mesmo exercício (pré-preenchimento). Vírgula decimal, até 2 casas, até 9.999,99 kg; carga vazia
-  conta como 0 kg (peso do corpo); repetições obrigatórias, até 999.
+- Campos: a linha mostra o que foi digitado; sem isso, a série concluída; sem isso, a dica da última
+  execução (só como placeholder); sem dica, a linha anterior do mesmo exercício (pré-preenchimento).
+  Vírgula decimal, até 2 casas, até 9.999,99; carga vazia usa a carga da dica e, sem dica, conta como
+  0 (peso do corpo); repetições obrigatórias, até 999.
+- Tipo de peso (`weightTypes.ts`): kg, lb ou placas por série, na mesma precedência dos campos e, sem
+  nada, kg. Trocar o tipo não converte o número e descarta a carga da dica. Volume: lb × 0,45359237
+  em 2 casas e placa estimada em 5 kg, como na API. A carga aparece sempre na unidade registrada.
+- Dicas (`lastPerformance.ts`, `logic/hints.ts`): copiadas para a sessão ao iniciar, para uma recarga
+  não mudar o treino no meio; sem nada gravado no aparelho, entram quando a rede responder. Casam por
+  exercício, tipo de série e posição. A observação da dica nunca é gravada sozinha.
 - ✓ conclui (linha em `successSoft`, ✓ em `success` cheio) e dispara o descanso; tocar de novo desfaz. Editar uma série
   concluída atualiza o registro, mantendo o horário de conclusão.
 - Finalizar exige ao menos uma série concluída e avisa quantas ficam de fora. O payload
@@ -586,7 +599,8 @@ Segue o planejamento geral (guarda `restEndsAt`, não um contador). Específico 
   terminando hoje no calendário do aparelho. Padrão: 3 meses.
 - PR no gráfico (`logic/personalRecords.ts`): mesma regra da API (maior carga que a melhor
   anterior; com a mesma carga, mais repetições; a primeira vez não conta), aplicada aos pontos do
-  período. **É aproximação visual**: o primeiro ponto do período nunca é marcado e só se vê a melhor
+  período. Kg/lb (comparados em kg) e placas têm gráfico, melhor série e recordes separados; com os
+  dois no período, a tela mostra um seletor. **É aproximação visual**: o primeiro ponto do período nunca é marcado e só se vê a melhor
   série do dia. O recorde oficial é o `isPersonalRecord` de cada série, mostrado no histórico de
   treinos.
 - Histórico de treinos: nome da ficha pela lista com arquivadas (`workouts:list:all`) e nome do

@@ -14,6 +14,7 @@ import {
   ScreenHeader,
   Text,
 } from '@/components/ui';
+import { usePrefetchLastPerformance } from '@/features/sessions/lastPerformance';
 import { DayPills } from '@/features/workouts/components/DayPills';
 import { WorkoutExerciseDetail } from '@/features/workouts/components/WorkoutExerciseDetail';
 import { getDayOfWeek, parseDaysOfWeek } from '@/features/workouts/logic/daysOfWeek';
@@ -38,6 +39,8 @@ export default function WorkoutDetailScreen() {
   const archived = useWorkoutArchivedState(workoutId);
   const archiveMutation = useSetWorkoutArchivedMutation(workoutId);
   const workout = workoutQuery.data?.data;
+  // As dicas da última execução ficam gravadas no aparelho, como a ficha, para o treino offline.
+  usePrefetchLastPerformance([workoutId]);
 
   const editButton = workout ? (
     <Button

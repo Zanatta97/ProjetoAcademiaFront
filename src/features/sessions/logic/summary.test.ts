@@ -12,17 +12,21 @@ const payload: CreateWorkoutSessionRequest = {
       exerciseId: 1,
       plannedSetId: 100,
       setType: 'WarmUp',
-      weightKg: 40,
+      weight: 40,
+      weightType: 'Kg',
       reps: 15,
       completedAt: '2026-12-05T19:05:00.000Z',
+      observations: null,
     },
     {
       exerciseId: 1,
       plannedSetId: 101,
       setType: 'Working',
-      weightKg: 80,
+      weight: 80,
+      weightType: 'Kg',
       reps: 8,
       completedAt: '2026-12-05T19:10:00.000Z',
+      observations: null,
     },
   ],
 };
@@ -47,6 +51,7 @@ describe('summarizeSession', () => {
       totalVolumeKg: 640,
       sets: payload.sets.map((set, index) => ({
         ...set,
+        weightKg: set.weight,
         workoutSessionId: 5,
         order: index + 1,
         isPersonalRecord: set.setType === 'Working',
@@ -57,7 +62,9 @@ describe('summarizeSession', () => {
       durationSeconds: 2730,
       volumeKg: 640,
       setCount: 2,
-      records: [{ exerciseId: 1, exerciseName: 'Supino reto', weightKg: 80, reps: 8 }],
+      records: [
+        { exerciseId: 1, exerciseName: 'Supino reto', weight: 80, weightType: 'Kg', reps: 8 },
+      ],
     });
   });
 });

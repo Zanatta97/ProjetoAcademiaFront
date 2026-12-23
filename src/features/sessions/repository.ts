@@ -7,13 +7,17 @@ import type { WorkoutResponse } from '@/features/workouts/types';
 import { getDatabase } from '@/lib/db/database';
 import { enqueue } from '@/lib/sync/pendingQueue';
 
+import { normalizeLastPerformance } from './normalize';
 import {
   EMPTY_DRAFT,
   type ActiveSession,
   type CompletedSet,
+  type CompletedSetPatch,
   type CreateWorkoutSessionRequest,
+  type LastPerformanceResponse,
   type SessionDraft,
 } from './types';
+import type { WeightType } from './weightTypes';
 
 interface ActiveSessionRow {
   client_id: string;
@@ -24,6 +28,7 @@ interface ActiveSessionRow {
   rest_notification_id: string | null;
   current_exercise_index: number;
   draft_json: string | null;
+  last_performance_json: string | null;
 }
 
 interface SessionSetRow {
@@ -32,9 +37,11 @@ interface SessionSetRow {
   planned_set_id: string | null;
   order: number;
   set_type: SetType;
-  weight_kg: number;
+  weight: number;
+  weight_type: WeightType;
   reps: number;
   completed_at: string;
+  observations: string | null;
 }
 
 function parseDraft(json: string | null): SessionDraft {
@@ -46,6 +53,17 @@ function parseDraft(json: string | null): SessionDraft {
     return { inputs: value.inputs ?? {}, extraRows: value.extraRows ?? {} };
   } catch {
     return EMPTY_DRAFT;
+  }
+}
+
+function parseLastPerformance(json: string | null): LastPerformanceResponse[] | null {
+  if (!json) {
+    return null;
+  }
+  try {
+    return normalizeLastPerformance(JSON.parse(json));
+  } catch {
+    return null;
   }
 }
 
@@ -65,6 +83,7 @@ function toActiveSession(row: ActiveSessionRow): ActiveSession | null {
     restNotificationId: row.rest_notification_id,
     currentExerciseIndex: row.current_exercise_index,
     draft: parseDraft(row.draft_json),
+    lastPerformance: parseLastPerformance(row.last_performance_json),
   };
 }
 
@@ -75,9 +94,11 @@ function toCompletedSet(row: SessionSetRow): CompletedSet {
     plannedSetId: row.planned_set_id === null ? null : Number(row.planned_set_id),
     order: row.order,
     setType: row.set_type,
-    weightKg: row.weight_kg,
+    weight: row.weight,
+    weightType: row.weight_type,
     reps: row.reps,
     completedAt: row.completed_at,
+    observations: row.observations,
   };
 }
 
@@ -89,7 +110,7 @@ export async function loadActiveSession(): Promise<{
   const db = await getDatabase();
   const row = await db.getFirstAsync<ActiveSessionRow>(
     `SELECT client_id, workout_id, workout_json, started_at, rest_ends_at, rest_notification_id,
-            current_exercise_index, draft_json
+            current_exercise_index, draft_json, last_performance_json
      FROM active_session WHERE id = 1`,
   );
   if (!row) {
@@ -100,7 +121,8 @@ export async function loadActiveSession(): Promise<{
     return null;
   }
   const sets = await db.getAllAsync<SessionSetRow>(
-    `SELECT row_key, exercise_id, planned_set_id, "order", set_type, weight_kg, reps, completed_at
+    `SELECT row_key, exercise_id, planned_set_id, "order", set_type, weight, weight_type, reps,
+            completed_at, observations
      FROM session_sets WHERE client_id = ? ORDER BY "order"`,
     session.clientId,
   );
@@ -111,6 +133,8 @@ export interface StartSessionInput {
   clientId: string;
   workout: WorkoutResponse;
   startedAt: string;
+  /** Dicas da última execução gravadas no aparelho; `null` sem nada gravado. */
+  lastPerformance: LastPerformanceResponse[] | null;
 }
 
 /**
@@ -121,19 +145,36 @@ export async function startActiveSession({
   clientId,
   workout,
   startedAt,
+  lastPerformance,
 }: StartSessionInput): Promise<boolean> {
   const db = await getDatabase();
   const result = await db.runAsync(
     `INSERT OR IGNORE INTO active_session
-       (id, client_id, workout_id, workout_json, started_at, current_exercise_index, draft_json)
-     VALUES (1, ?, ?, ?, ?, 0, ?)`,
+       (id, client_id, workout_id, workout_json, started_at, current_exercise_index, draft_json,
+        last_performance_json)
+     VALUES (1, ?, ?, ?, ?, 0, ?, ?)`,
     clientId,
     String(workout.id),
     JSON.stringify(workout),
     startedAt,
     JSON.stringify(EMPTY_DRAFT),
+    lastPerformance === null ? null : JSON.stringify(lastPerformance),
   );
   return result.changes > 0;
+}
+
+/** Grava as dicas de um treino que começou sem elas. As que já existem não mudam. */
+export async function fillLastPerformance(
+  clientId: string,
+  lastPerformance: LastPerformanceResponse[],
+): Promise<void> {
+  const db = await getDatabase();
+  await db.runAsync(
+    `UPDATE active_session SET last_performance_json = ?
+     WHERE client_id = ? AND last_performance_json IS NULL`,
+    JSON.stringify(lastPerformance),
+    clientId,
+  );
 }
 
 /** Conclui uma linha (ou regrava a mesma linha, se já estava concluída). */
@@ -141,32 +182,48 @@ export async function saveCompletedSet(clientId: string, set: CompletedSet): Pro
   const db = await getDatabase();
   await db.runAsync(
     `INSERT OR REPLACE INTO session_sets
-       (client_id, row_key, exercise_id, planned_set_id, "order", set_type, weight_kg, reps, completed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (client_id, row_key, exercise_id, planned_set_id, "order", set_type, weight, weight_type,
+        reps, completed_at, observations)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     clientId,
     set.rowKey,
     String(set.exerciseId),
     set.plannedSetId === null ? null : String(set.plannedSetId),
     set.order,
     set.setType,
-    set.weightKg,
+    set.weight,
+    set.weightType,
     set.reps,
     set.completedAt,
+    set.observations,
   );
 }
 
-/** Corrige carga e repetições de uma série já concluída (mantém o horário de conclusão). */
+const PATCH_COLUMNS = {
+  weight: 'weight',
+  weightType: 'weight_type',
+  reps: 'reps',
+  observations: 'observations',
+} as const satisfies Record<keyof CompletedSetPatch, string>;
+
+/** Corrige os campos informados de uma série já concluída (mantém o horário de conclusão). */
 export async function updateCompletedSet(
   clientId: string,
   rowKey: string,
-  weightKg: number,
-  reps: number,
+  patch: CompletedSetPatch,
 ): Promise<void> {
+  const fields = (Object.keys(PATCH_COLUMNS) as (keyof CompletedSetPatch)[]).filter(
+    (field) => patch[field] !== undefined,
+  );
+  if (fields.length === 0) {
+    return;
+  }
   const db = await getDatabase();
+  // Os nomes das colunas vêm da constante acima, nunca de entrada do usuário.
+  const assignments = fields.map((field) => `${PATCH_COLUMNS[field]} = ?`).join(', ');
   await db.runAsync(
-    'UPDATE session_sets SET weight_kg = ?, reps = ? WHERE client_id = ? AND row_key = ?',
-    weightKg,
-    reps,
+    `UPDATE session_sets SET ${assignments} WHERE client_id = ? AND row_key = ?`,
+    ...fields.map((field) => patch[field] ?? null),
     clientId,
     rowKey,
   );

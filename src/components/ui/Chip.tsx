@@ -5,19 +5,27 @@ import { opacity, radius, spacing, touchTarget, useThemedStyles, type Palette } 
 
 export interface ChipProps {
   label: string;
+  /** Quando o texto sozinho não basta (ex.: a unidade de uma série). Padrão: `label`. */
+  accessibilityLabel?: string;
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
 }
 
 /** Opção de filtro ou de escolha única (ex.: grupo muscular). Selecionado: borda, texto e fundo azuis. */
-export function Chip({ label, selected, onPress, disabled = false }: ChipProps) {
+export function Chip({
+  label,
+  accessibilityLabel = label,
+  selected,
+  onPress,
+  disabled = false,
+}: ChipProps) {
   const styles = useThemedStyles(createStyles);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}

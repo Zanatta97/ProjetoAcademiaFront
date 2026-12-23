@@ -13,7 +13,7 @@ export interface WorkoutExerciseDetailProps {
   position: number;
 }
 
-/** Exercício no detalhe da ficha: nome, descanso e séries planejadas descritas. Só leitura. */
+/** Exercício no detalhe da ficha: nome, descanso, observações e séries planejadas descritas. Só leitura. */
 export function WorkoutExerciseDetail({ exercise, position }: WorkoutExerciseDetailProps) {
   const styles = useThemedStyles(createStyles);
   const sets = [...exercise.plannedSets].sort((a, b) => a.order - b.order);
@@ -31,6 +31,7 @@ export function WorkoutExerciseDetail({ exercise, position }: WorkoutExerciseDet
           ? `Descanso de ${formatRest(exercise.restSeconds)}`
           : 'Descanso padrão do perfil'}
       </Text>
+      {exercise.observations && <Text variant="caption">{exercise.observations}</Text>}
       {sets.length === 0 ? (
         <Text variant="caption" color="textMuted">
           Nenhuma série planejada.

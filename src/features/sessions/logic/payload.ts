@@ -1,12 +1,11 @@
 import { isSetType } from '@/features/workouts/setTypes';
 
 import type { CompletedSet, CreateWorkoutSessionRequest } from '../types';
-import { MAX_WEIGHT_KG } from './rowInputs';
+import { isWeightType } from '../weightTypes';
+import { MAX_OBSERVATIONS_LENGTH, MAX_WEIGHT } from './rowInputs';
 
 /** Tolerância de relógio da API para datas "no futuro" (`CreateWorkoutSessionRequestValidator`). */
 export const CLOCK_TOLERANCE_MS = 5 * 60 * 1000;
-/** `FieldLenghts.Observations` da API. */
-export const MAX_OBSERVATIONS_LENGTH = 500;
 
 const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
@@ -45,11 +44,13 @@ export function buildWorkoutSessionPayload(
       exerciseId: set.exerciseId,
       plannedSetId: set.plannedSetId,
       setType: set.setType,
-      weightKg: Math.round(set.weightKg * 100) / 100,
+      weight: Math.round(set.weight * 100) / 100,
+      weightType: set.weightType,
       reps: set.reps,
       completedAt: new Date(
         clamp(Date.parse(set.completedAt), startedMs, finishedMs),
       ).toISOString(),
+      observations: set.observations?.trim() || null,
     }));
 
   return {
@@ -117,8 +118,11 @@ export function validateWorkoutSessionPayload(
     if (!isSetType(set.setType)) {
       errors.push(`${position}: tipo de série inválido.`);
     }
-    if (!Number.isFinite(set.weightKg) || set.weightKg < 0 || set.weightKg > MAX_WEIGHT_KG) {
+    if (!Number.isFinite(set.weight) || set.weight < 0 || set.weight > MAX_WEIGHT) {
       errors.push(`${position}: carga inválida.`);
+    }
+    if (!isWeightType(set.weightType)) {
+      errors.push(`${position}: tipo de peso inválido.`);
     }
     if (!Number.isSafeInteger(set.reps) || set.reps <= 0) {
       errors.push(`${position}: repetições precisam ser maiores que zero.`);
@@ -127,6 +131,9 @@ export function validateWorkoutSessionPayload(
       errors.push(`${position}: horário de conclusão inválido.`);
     } else if (completed < started || completed > finished) {
       errors.push(`${position}: concluída fora do horário do treino.`);
+    }
+    if ((set.observations?.length ?? 0) > MAX_OBSERVATIONS_LENGTH) {
+      errors.push(`${position}: a observação aceita até ${MAX_OBSERVATIONS_LENGTH} caracteres.`);
     }
   });
 

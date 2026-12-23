@@ -67,7 +67,14 @@ describe('migrateDatabase', () => {
     expect(v2).toContain('ALTER TABLE session_sets ADD COLUMN row_key TEXT');
   });
 
-  it('banco na v1 recebe só a v2', async () => {
+  it('a v3 guarda a carga na unidade digitada; as séries que já existem ficam em kg', () => {
+    const v3 = migrations[2] ?? '';
+
+    expect(v3).toContain('ALTER TABLE session_sets RENAME COLUMN weight_kg TO weight');
+    expect(v3).toContain("weight_type TEXT NOT NULL DEFAULT 'Kg'");
+  });
+
+  it('banco na v1 recebe só as seguintes', async () => {
     const { db, state } = fakeDatabase(1);
 
     await migrateDatabase(db);

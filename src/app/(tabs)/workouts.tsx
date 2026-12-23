@@ -12,6 +12,7 @@ import {
   Screen,
   Text,
 } from '@/components/ui';
+import { usePrefetchLastPerformance } from '@/features/sessions/lastPerformance';
 import { WorkoutCard } from '@/features/workouts/components/WorkoutCard';
 import { getDayOfWeek, isPlannedFor } from '@/features/workouts/logic/daysOfWeek';
 import { describeWorkoutSize } from '@/features/workouts/logic/plannedSets';
@@ -43,7 +44,9 @@ export default function WorkoutsScreen() {
 
   // O resumo também não traz o tamanho da ficha. O detalhe de cada uma resolve isso e ainda fica
   // gravado no aparelho para o treino offline.
-  const detailQueries = useWorkoutDetailsQueries(active.map((workout) => workout.id));
+  const detailQueries = useWorkoutDetailsQueries([...activeIds]);
+  // Idem para as dicas da última execução.
+  usePrefetchLastPerformance([...activeIds]);
   const sizes = new Map<number, string>();
   for (const query of detailQueries) {
     const detail = query.data?.data;

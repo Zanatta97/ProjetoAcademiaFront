@@ -17,9 +17,17 @@ import {
 import { RestTimerBar } from '@/features/sessions/components/RestTimerBar';
 import { SessionExerciseCard } from '@/features/sessions/components/SessionExerciseCard';
 import { SessionHeader } from '@/features/sessions/components/SessionHeader';
+import { useMissingLastPerformance } from '@/features/sessions/lastPerformance';
+import { buildRowHints } from '@/features/sessions/logic/hints';
 import { resolveRestSeconds } from '@/features/sessions/logic/restDuration';
 import { isFinished, remainingSeconds } from '@/features/sessions/logic/restTimer';
-import { parseRowInputs, resolveRowInputs } from '@/features/sessions/logic/rowInputs';
+import {
+  EMPTY_ROW_VALUES,
+  parseObservations,
+  parseRowInputs,
+  resolveRowInputs,
+  type RowInputValues,
+} from '@/features/sessions/logic/rowInputs';
 import {
   buildExerciseRows,
   orderedExercises,
@@ -27,6 +35,7 @@ import {
 } from '@/features/sessions/logic/sessionRows';
 import { totalVolume } from '@/features/sessions/logic/volume';
 import { finishAndSync, useActiveSessionStore } from '@/features/sessions/store';
+import type { RowDraft } from '@/features/sessions/types';
 import { useWorkoutQuery } from '@/features/workouts/queries';
 import { useNow } from '@/hooks/useNow';
 import { dialog } from '@/lib/dialog/dialog';
@@ -107,6 +116,15 @@ export default function ActiveSessionScreen() {
     };
   }, [hasSession]);
 
+  // Treino que começou sem nada gravado no aparelho: as dicas entram quando a rede responder.
+  const missingHints = session !== null && session.lastPerformance === null;
+  const fetchedLastPerformance = useMissingLastPerformance(missingHints ? session.workoutId : 0);
+  useEffect(() => {
+    if (missingHints && fetchedLastPerformance) {
+      void useActiveSessionStore.getState().fillLastPerformance(fetchedLastPerformance);
+    }
+  }, [missingHints, fetchedLastPerformance]);
+
   const now = useNow(1000, hasSession);
   const restEndsAt = session?.restEndsAt ?? null;
   const restRemaining = remainingSeconds(restEndsAt, now);
@@ -138,16 +156,25 @@ export default function ActiveSessionScreen() {
     [exercises, session?.draft.extraRows],
   );
 
+  const hints = useMemo(
+    () =>
+      buildRowHints(
+        exerciseRows.flatMap((item) => item.rows),
+        session?.lastPerformance ?? null,
+      ),
+    [exerciseRows, session?.lastPerformance],
+  );
+
   const values = useMemo(() => {
     const drafts = session?.draft.inputs ?? {};
-    const merged = new Map<string, { weight: string; reps: string }>();
+    const merged = new Map<string, RowInputValues>();
     for (const { rows } of exerciseRows) {
-      for (const [key, value] of resolveRowInputs(rows, completedByKey, drafts)) {
+      for (const [key, value] of resolveRowInputs(rows, completedByKey, drafts, hints)) {
         merged.set(key, value);
       }
     }
     return merged;
-  }, [exerciseRows, completedByKey, session?.draft.inputs]);
+  }, [exerciseRows, completedByKey, session?.draft.inputs, hints]);
 
   // --------------------------------------------------------------------------------------------
   // Estados sem treino na tela
@@ -254,17 +281,27 @@ export default function ActiveSessionScreen() {
       return rest;
     });
 
-  const changeValue = (row: SessionRow, field: 'weight' | 'reps', text: string) => {
-    clearRowError(row.key);
-    void store.setRowDraft(row.key, { [field]: text });
+  const valuesOf = (row: SessionRow) => values.get(row.key) ?? EMPTY_ROW_VALUES;
 
-    // Série já concluída: corrigir a carga ou as repetições atualiza o registro.
+  /** Carga, tipo de peso ou repetições. */
+  const changeValue = (row: SessionRow, change: Omit<RowDraft, 'observations'>) => {
+    clearRowError(row.key);
+    void store.setRowDraft(row.key, change);
+
+    // Série já concluída: a correção atualiza o registro.
     if (completedKeys.has(row.key)) {
-      const current = values.get(row.key) ?? { weight: '', reps: '' };
-      const parsed = parseRowInputs({ ...current, [field]: text });
+      const parsed = parseRowInputs({ ...valuesOf(row), ...change });
       if (parsed.ok) {
-        void store.updateSet(row.key, parsed.weightKg, parsed.reps);
+        const { weight, weightType, reps } = parsed;
+        void store.updateSet(row.key, { weight, weightType, reps });
       }
+    }
+  };
+
+  const changeObservations = (row: SessionRow, text: string) => {
+    void store.setRowDraft(row.key, { observations: text });
+    if (completedKeys.has(row.key)) {
+      void store.updateSet(row.key, { observations: parseObservations(text) });
     }
   };
 
@@ -273,13 +310,13 @@ export default function ActiveSessionScreen() {
       void store.undoSet(row.key);
       return;
     }
-    const parsed = parseRowInputs(values.get(row.key) ?? { weight: '', reps: '' });
+    const parsed = parseRowInputs(valuesOf(row));
     if (!parsed.ok) {
       setRowErrors((current) => ({ ...current, [row.key]: parsed.error }));
       return;
     }
     clearRowError(row.key);
-    void store.completeSet(row, parsed.weightKg, parsed.reps);
+    void store.completeSet(row, parsed);
   };
 
   const finish = async () => {
@@ -395,8 +432,13 @@ export default function ActiveSessionScreen() {
             errors={rowErrors}
             restSeconds={resolveRestSeconds(exercise.restSeconds, profileRestSeconds)}
             isCurrent={sets.length > 0 && index === session.currentExerciseIndex}
-            onChangeWeight={(row, text) => changeValue(row, 'weight', text)}
-            onChangeReps={(row, text) => changeValue(row, 'reps', text)}
+            // O tipo vai junto da carga: dica que chegar depois não muda a unidade do que foi digitado.
+            onChangeWeight={(row, text) =>
+              changeValue(row, { weight: text, weightType: valuesOf(row).weightType })
+            }
+            onChangeReps={(row, text) => changeValue(row, { reps: text })}
+            onChangeWeightType={(row, weightType) => changeValue(row, { weightType })}
+            onChangeObservations={changeObservations}
             onToggleComplete={toggleComplete}
             onAddExtra={() => void store.addExtraRow(exercise.id)}
             onRemoveExtra={() => void store.removeExtraRow(exercise.id)}

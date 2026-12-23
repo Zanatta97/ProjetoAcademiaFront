@@ -81,6 +81,22 @@ describe('processQueue', () => {
     expect(mockRows).toEqual([]);
   });
 
+  it('treino gravado no formato antigo vai convertido para kg, mesmo parado com erro', async () => {
+    await enqueue('workout', 'a', {
+      clientId: 'a',
+      sets: [{ exerciseId: 1, weightKg: 80, reps: 8 }],
+    });
+    mockRows[0]!.lastError = 'A carga é obrigatória.';
+    sendMock.mockResolvedValueOnce(response('a') as never);
+
+    await processQueue({ retryFailed: true });
+
+    expect(sendMock).toHaveBeenCalledWith({
+      clientId: 'a',
+      sets: [{ exerciseId: 1, weight: 80, weightType: 'Kg', reps: 8, observations: null }],
+    });
+  });
+
   it('envia em ordem de finalização', async () => {
     await enqueue('workout', 'a', payload('a'));
     await enqueue('workout', 'b', payload('b'));
@@ -236,6 +252,7 @@ describe('syncPendingUploads', () => {
         { queryKey: ['workoutSessions'] },
         { queryKey: ['cardioSessions'] },
         { queryKey: ['exerciseProgress'] },
+        { queryKey: ['lastPerformance'] },
         { queryKey: ['pendingUploads'] },
       ]),
     );

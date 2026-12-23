@@ -13,9 +13,12 @@ const set = (
   plannedSetId: null,
   order,
   setType: 'Working',
+  weight: weightKg,
+  weightType: 'Kg',
   weightKg,
   reps: 8,
   completedAt: `2026-12-05T10:0${order}:00Z`,
+  observations: null,
   isPersonalRecord,
 });
 

@@ -41,6 +41,7 @@ describe('workoutSchema', () => {
         {
           exerciseId: 1,
           restSeconds: null,
+          observations: null,
           plannedSets: [
             { quantity: 3, setType: 'Working', targetRepsMin: 10, targetRepsMax: null },
           ],

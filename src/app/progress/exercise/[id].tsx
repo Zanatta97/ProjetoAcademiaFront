@@ -15,9 +15,14 @@ import {
   Text,
   TrendChart,
 } from '@/components/ui';
+import { LoadGroupSelector } from '@/features/progress/components/LoadGroupSelector';
 import { PeriodSelector } from '@/features/progress/components/PeriodSelector';
 import { ProgressRecordRow } from '@/features/progress/components/ProgressRecordRow';
-import { bestOverall, buildProgressSeries } from '@/features/progress/logic/chartSeries';
+import {
+  bestOverall,
+  buildProgressSeries,
+  loadGroupsByRecency,
+} from '@/features/progress/logic/chartSeries';
 import { detectPersonalRecords } from '@/features/progress/logic/personalRecords';
 import {
   DEFAULT_PERIOD,
@@ -26,11 +31,12 @@ import {
   type PeriodId,
 } from '@/features/progress/logic/periods';
 import { useExerciseProgressQuery } from '@/features/progress/queries';
+import { formatLoad, type LoadGroup } from '@/features/sessions/weightTypes';
 import { getErrorMessage } from '@/lib/http/problemDetails';
 import { getOfflineNotice } from '@/lib/query/cachedQuery';
 import { spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 import { formatDate } from '@/utils/dates';
-import { formatDecimal, formatWeight } from '@/utils/format';
+import { formatDecimal } from '@/utils/format';
 
 const pickParam = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
@@ -46,14 +52,24 @@ export default function ExerciseProgressScreen() {
     isPeriodId(initialPeriod) ? initialPeriod : DEFAULT_PERIOD,
   );
 
+  /** Escolha do usuário; `null` mostra o grupo de carga usado mais recentemente. */
+  const [chosenGroup, setChosenGroup] = useState<LoadGroup | null>(null);
+
   const progressQuery = useExerciseProgressQuery(exerciseId, period);
   const response = progressQuery.data?.data;
   const title = response?.exerciseName ?? pickParam(params.name) ?? 'Exercício';
   const periodLabel = PERIODS.find((item) => item.id === period)?.label ?? '';
 
-  const series = buildProgressSeries(response?.progress ?? []);
-  const records = detectPersonalRecords(response?.progress ?? []);
-  const best = bestOverall(response?.progress ?? []);
+  const points = response?.progress ?? [];
+  const groups = loadGroupsByRecency(points);
+  // A escolha pode não ter registro no período novo: aí vale o grupo que tem.
+  const group = chosenGroup && groups.includes(chosenGroup) ? chosenGroup : (groups[0] ?? 'mass');
+  const series = buildProgressSeries(points, group);
+  const records = detectPersonalRecords(points, group);
+  const best = bestOverall(points, group);
+  // Libra entra convertida no gráfico: o eixo é em kg ou em placas.
+  const formatChartLoad = (value: number) =>
+    formatLoad({ weight: value, weightType: group === 'plate' ? 'Plate' : 'Kg' });
   const offlineNotice = getOfflineNotice(progressQuery.data);
 
   const renderContent = () => {
@@ -92,13 +108,16 @@ export default function ExerciseProgressScreen() {
 
     return (
       <View style={styles.sections}>
+        {groups.length > 1 && (
+          <LoadGroupSelector groups={groups} value={group} onChange={setChosenGroup} />
+        )}
         <Card style={styles.summary}>
           <View style={styles.stat}>
             <Text variant="caption" color="textMuted">
               Melhor no período
             </Text>
             <Mono variant="large" adjustsFontSizeToFit numberOfLines={1}>
-              {formatWeight(best.weightKg)} × {best.reps}
+              {formatLoad(best)} × {best.reps}
             </Mono>
             <Text variant="caption" color="textMuted">
               em {formatDate(best.recordedDate)}
@@ -114,19 +133,20 @@ export default function ExerciseProgressScreen() {
 
         <Card style={styles.chartCard}>
           <Text variant="label" color="textMuted" accessibilityRole="header">
-            Melhor carga por dia
+            Melhor carga por dia ({group === 'plate' ? 'placas' : 'kg'})
           </Text>
           <TrendChart
             testID="exercise-progress-chart"
             points={series.map((point) => ({
-              value: point.weightKg,
+              value: point.chartValue,
               label: point.label,
               highlighted: records.has(point.date),
             }))}
-            formatValue={(value) => formatDecimal(value, 0)}
-            accessibilityLabel={`Melhor carga por dia de ${title}: de ${formatWeight(
-              series[0]?.weightKg ?? 0,
-            )} a ${formatWeight(series.at(-1)?.weightKg ?? 0)}, ${records.size} recordes no período`}
+            // Poucas placas: sem a casa decimal, o eixo repetiria números.
+            formatValue={(value) => formatDecimal(value, group === 'plate' ? 1 : 0)}
+            accessibilityLabel={`Melhor carga por dia de ${title}: de ${formatChartLoad(
+              series[0]?.chartValue ?? 0,
+            )} a ${formatChartLoad(series.at(-1)?.chartValue ?? 0)}, ${records.size} recordes no período`}
           />
           <View style={styles.legend}>
             <View style={styles.legendDot} />
@@ -144,7 +164,7 @@ export default function ExerciseProgressScreen() {
             <ProgressRecordRow
               key={point.date}
               date={point.date}
-              weightKg={point.weightKg}
+              load={point}
               reps={point.reps}
               isRecord={records.has(point.date)}
             />

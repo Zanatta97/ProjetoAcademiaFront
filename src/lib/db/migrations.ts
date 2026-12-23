@@ -66,6 +66,17 @@ export const migrations: readonly string[] = [
   ALTER TABLE session_sets ADD COLUMN row_key TEXT;
   CREATE UNIQUE INDEX ux_session_sets_client_row ON session_sets (client_id, row_key);
   `,
+  // v3 — tipo de peso, observação por série e dicas da última execução.
+  // - `weight`: o antigo `weight_kg`, agora na unidade de `weight_type`. As séries que já existem
+  //   (treino em andamento durante a atualização) continuam em kg.
+  // - `last_performance_json`: dicas copiadas ao iniciar; NULL enquanto não há nenhuma.
+  `
+  ALTER TABLE session_sets RENAME COLUMN weight_kg TO weight;
+  ALTER TABLE session_sets ADD COLUMN weight_type TEXT NOT NULL DEFAULT 'Kg'
+    CHECK (weight_type IN ('Kg', 'Lb', 'Plate'));
+  ALTER TABLE session_sets ADD COLUMN observations TEXT;
+  ALTER TABLE active_session ADD COLUMN last_performance_json TEXT;
+  `,
 ];
 
 /** Versão do esquema que este build do app espera. */

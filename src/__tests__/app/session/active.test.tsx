@@ -7,7 +7,12 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import ActiveSessionScreen from '@/app/session/active';
 import * as repository from '@/features/sessions/repository';
 import { useActiveSessionStore } from '@/features/sessions/store';
-import type { ActiveSession, CompletedSet, SessionDraft } from '@/features/sessions/types';
+import type {
+  ActiveSession,
+  CompletedSet,
+  LastPerformanceResponse,
+  SessionDraft,
+} from '@/features/sessions/types';
 import type { WorkoutResponse } from '@/features/workouts/types';
 import { cancelScheduledNotification, scheduleRestEnd } from '@/lib/notifications';
 import { syncPendingUploads } from '@/lib/sync/pendingQueue';
@@ -25,6 +30,7 @@ const workout: WorkoutResponse = {
       exerciseName: 'Supino reto',
       order: 1,
       restSeconds: 120,
+      observations: 'Banco no furo 3',
       plannedSets: [
         {
           id: 100,
@@ -48,7 +54,12 @@ jest.mock('@/features/sessions/repository', () => ({
     mockDb.session ? { session: { ...mockDb.session }, sets: [...mockDb.sets] } : null,
   ),
   startActiveSession: jest.fn(
-    async (input: { clientId: string; workout: WorkoutResponse; startedAt: string }) => {
+    async (input: {
+      clientId: string;
+      workout: WorkoutResponse;
+      startedAt: string;
+      lastPerformance: LastPerformanceResponse[] | null;
+    }) => {
       if (mockDb.session) return false;
       mockDb.session = {
         clientId: input.clientId,
@@ -59,6 +70,7 @@ jest.mock('@/features/sessions/repository', () => ({
         restNotificationId: null,
         currentExerciseIndex: 0,
         draft: { inputs: {}, extraRows: {} },
+        lastPerformance: input.lastPerformance,
       };
       return true;
     },
@@ -94,6 +106,12 @@ jest.mock('@/lib/notifications', () => ({
   setRestAlertHandledByScreen: jest.fn(),
 }));
 
+const mockLast: { value: LastPerformanceResponse[] | null } = { value: null };
+jest.mock('@/features/sessions/lastPerformance', () => ({
+  readLastPerformance: jest.fn(async () => mockLast.value),
+  useMissingLastPerformance: () => undefined,
+}));
+
 jest.mock('@/lib/sync/pendingQueue', () => ({ syncPendingUploads: jest.fn() }));
 jest.mock('@/lib/db/cache', () => ({ readCache: jest.fn(async () => null) }));
 jest.mock('@/utils/uuid', () => ({ generateUuid: () => '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b' }));
@@ -127,6 +145,7 @@ beforeEach(() => {
   resetDialogs();
   mockDb.session = null;
   mockDb.sets = [];
+  mockLast.value = null;
   mockReplace.mockReset();
   scheduleMock.mockClear();
   jest.mocked(cancelScheduledNotification).mockClear();
@@ -170,7 +189,9 @@ describe('ActiveSessionScreen', () => {
         exerciseId: 1,
         plannedSetId: 100,
         setType: 'Working',
-        weightKg: 82.5,
+        weight: 82.5,
+        weightType: 'Kg',
+        observations: null,
         reps: 8,
         order: 1,
       }),
@@ -189,6 +210,44 @@ describe('ActiveSessionScreen', () => {
     expect(screen.getByRole('button', { name: 'Pular descanso' })).toBeOnTheScreen();
     // A próxima linha vem pré-preenchida com a série anterior.
     expect(screen.getByLabelText('Supino reto, série 2: carga em kg').props.value).toBe('82,5');
+  });
+
+  it('a última execução é só dica: vazio usa a carga e o tipo dela, nunca a observação', async () => {
+    mockLast.value = [
+      {
+        exerciseId: 1,
+        sets: [1, 2].map((setNumber) => ({
+          setType: 'Working' as const,
+          setNumber,
+          weight: 10 + setNumber,
+          weightType: 'Plate' as const,
+          reps: 9,
+          observations: 'Cotovelo fechado',
+        })),
+      },
+    ];
+    await renderStarted();
+    expect(screen.getByText('Banco no furo 3')).toBeOnTheScreen();
+
+    const weight = (row: number) =>
+      screen.getByLabelText(`Supino reto, série ${row}: carga em placas`);
+    expect(weight(1).props).toMatchObject({ value: '', placeholder: '11' });
+    expect(screen.getAllByPlaceholderText('Cotovelo fechado')).toHaveLength(2);
+
+    await fireEvent.changeText(screen.getByLabelText('Supino reto, série 1: repetições'), '8');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Concluir Supino reto, série 1' }));
+
+    expect(repository.saveCompletedSet).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ weight: 11, weightType: 'Plate', reps: 8, observations: null }),
+    );
+    // A linha concluída mostra o valor usado; a seguinte continua com a própria dica.
+    expect(weight(1).props.value).toBe('11');
+    expect(weight(2).props).toMatchObject({ value: '', placeholder: '12' });
+
+    // Outro tipo de peso: 12 placas não viram 12 kg.
+    await fireEvent.press(screen.getByRole('button', { name: 'Supino reto, série 2: peso em kg' }));
+    expect(screen.getByLabelText('Supino reto, série 2: carga em kg').props.placeholder).toBe('kg');
   });
 
   it('linha sem repetições não conclui e explica o motivo', async () => {
@@ -238,7 +297,7 @@ describe('ActiveSessionScreen', () => {
       expect.objectContaining({
         clientId: '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b',
         workoutId: 7,
-        sets: [expect.objectContaining({ exerciseId: 1, weightKg: 82.5, reps: 8 })],
+        sets: [expect.objectContaining({ exerciseId: 1, weight: 82.5, weightType: 'Kg', reps: 8 })],
       }),
     );
     expect(syncMock).toHaveBeenCalled();
@@ -291,6 +350,7 @@ describe('ActiveSessionScreen', () => {
       restNotificationId: null,
       currentExerciseIndex: 0,
       draft: { inputs: {}, extraRows: { '10': 1 } },
+      lastPerformance: [],
     };
     jest.mocked(repository.startActiveSession).mockClear();
 

@@ -34,6 +34,7 @@ const workout: WorkoutResponse = {
       exerciseName: 'Remada curvada',
       order: 2,
       restSeconds: null,
+      observations: null,
       plannedSets: [set({ id: 31, quantity: 4, targetRepsMin: 8, targetRepsMax: 12 })],
     },
     {
@@ -42,6 +43,7 @@ const workout: WorkoutResponse = {
       exerciseName: 'Supino reto',
       order: 1,
       restSeconds: 120,
+      observations: 'Banco no furo 3',
       plannedSets: [
         set({ id: 11, order: 2, quantity: 3, targetRepsMin: 6, targetRepsMax: 8 }),
         set({ id: 10, order: 1, quantity: 1, setType: 'WarmUp', targetRepsMin: 15 }),
@@ -150,6 +152,7 @@ describe('resposta → formulário', () => {
 
     const bench = form.exercises[0];
     expect(bench?.restSeconds).toBe('120');
+    expect(bench?.observations).toBe('Banco no furo 3');
     expect(bench?.plannedSets.map((item) => item.setType)).toEqual(['WarmUp', 'Working', 'Drop']);
     expect(bench?.plannedSets[1]).toMatchObject({
       quantity: '3',
@@ -194,6 +197,7 @@ describe('toWorkoutRequest', () => {
         {
           exerciseId: 1,
           restSeconds: 120,
+          observations: 'Banco no furo 3',
           plannedSets: [
             { quantity: 1, setType: 'WarmUp', targetRepsMin: 15, targetRepsMax: null },
             { quantity: 3, setType: 'Working', targetRepsMin: 6, targetRepsMax: 8 },
@@ -209,6 +213,7 @@ describe('toWorkoutRequest', () => {
         {
           exerciseId: 2,
           restSeconds: null,
+          observations: null,
           plannedSets: [{ quantity: 4, setType: 'Working', targetRepsMin: 8, targetRepsMax: 12 }],
         },
       ],

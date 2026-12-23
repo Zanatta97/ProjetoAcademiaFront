@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { Check, X } from 'lucide-react-native';
+import { Check, MessageSquarePlus, X } from 'lucide-react-native';
 
-import { IconBox, Text } from '@/components/ui';
+import { Chip, IconBox, IconButton, Text } from '@/components/ui';
 import { SetTypeTag } from '@/features/workouts/components/SetTypeTag';
 import { getSetTypeTone } from '@/features/workouts/setTypes';
 import {
@@ -16,18 +17,21 @@ import {
   type Palette,
 } from '@/theme';
 
+import { MAX_OBSERVATIONS_LENGTH, weightToText, type RowInputValues } from '../logic/rowInputs';
 import type { SessionRow } from '../logic/sessionRows';
+import { formatLoad, WEIGHT_TYPES, weightTypeLabels, type WeightType } from '../weightTypes';
 
 export interface SessionSetRowProps {
   row: SessionRow;
   exerciseName: string;
-  weight: string;
-  reps: string;
+  values: RowInputValues;
   completed: boolean;
   /** Erro da última tentativa de concluir (ex.: "Informe as repetições."). */
   error?: string;
   onChangeWeight: (text: string) => void;
   onChangeReps: (text: string) => void;
+  onChangeWeightType: (weightType: WeightType) => void;
+  onChangeObservations: (text: string) => void;
   /** ✓: conclui a linha, ou desfaz a conclusão se ela já estava concluída. */
   onToggleComplete: () => void;
   /** Só na última série extra ainda não concluída. */
@@ -39,22 +43,31 @@ const CHECK_SIZE = 20;
 /** Larguras das colunas, as mesmas no cabeçalho da tabela (`SessionExerciseCard`). */
 export const SET_ROW_COLUMNS = { label: 32, weight: 72, reps: 56, check: touchTarget } as const;
 
-/** Uma série do treino: tipo, alvo, carga, repetições e o botão de concluir. */
+/**
+ * Uma série do treino: tipo, alvo, carga, repetições e o botão de concluir; embaixo, o tipo de peso e
+ * a observação. Nos campos vazios aparece a última execução. O campo da observação só fica aberto
+ * quando há texto ou dica, para a lista não crescer à toa.
+ */
 export function SessionSetRow({
   row,
   exerciseName,
-  weight,
-  reps,
+  values,
   completed,
   error,
   onChangeWeight,
   onChangeReps,
+  onChangeWeightType,
+  onChangeObservations,
   onToggleComplete,
   onRemove,
 }: SessionSetRowProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const [observationsOpened, setObservationsOpened] = useState(false);
   const name = `${exerciseName}, série ${row.label}`;
+  const { weight, weightType, reps, observations, hintWeight, hintReps, hintObservations } = values;
+  const unit = weightTypeLabels[weightType];
+  const showObservations = observationsOpened || observations !== '' || hintObservations !== null;
 
   return (
     <View style={[styles.container, completed && styles.completed]}>
@@ -69,10 +82,15 @@ export function SessionSetRow({
         </View>
 
         <TextInput
-          accessibilityLabel={`${name}: carga em kg`}
+          accessibilityLabel={`${name}: carga em ${unit}`}
+          accessibilityHint={
+            hintWeight !== null
+              ? `Última vez: ${formatLoad({ weight: hintWeight, weightType })}`
+              : undefined
+          }
           value={weight}
           onChangeText={onChangeWeight}
-          placeholder="kg"
+          placeholder={hintWeight !== null ? weightToText(hintWeight) : unit}
           placeholderTextColor={colors.textMuted}
           keyboardType="decimal-pad"
           selectTextOnFocus
@@ -83,9 +101,11 @@ export function SessionSetRow({
         />
         <TextInput
           accessibilityLabel={`${name}: repetições`}
+          accessibilityHint={hintReps !== null ? `Última vez: ${hintReps} repetições` : undefined}
           value={reps}
           onChangeText={onChangeReps}
-          placeholder={row.targetReps ? String(row.targetReps) : 'reps'}
+          // O alvo continua na coluna ao lado.
+          placeholder={String(hintReps ?? row.targetReps ?? 'reps')}
           placeholderTextColor={colors.textMuted}
           keyboardType="number-pad"
           selectTextOnFocus
@@ -114,6 +134,47 @@ export function SessionSetRow({
           />
         </Pressable>
       </View>
+
+      <View style={styles.options}>
+        {WEIGHT_TYPES.map((type) => (
+          <Chip
+            key={type}
+            label={weightTypeLabels[type]}
+            accessibilityLabel={`${name}: peso em ${weightTypeLabels[type]}`}
+            selected={type === weightType}
+            onPress={() => onChangeWeightType(type)}
+          />
+        ))}
+        <View style={styles.spacer} />
+        {!showObservations && (
+          <IconButton
+            icon={MessageSquarePlus}
+            tone="muted"
+            accessibilityLabel={`${name}: adicionar observação`}
+            onPress={() => setObservationsOpened(true)}
+          />
+        )}
+      </View>
+
+      {showObservations && (
+        <TextInput
+          accessibilityLabel={`${name}: observação`}
+          accessibilityHint={hintObservations ? `Última vez: ${hintObservations}` : undefined}
+          value={observations}
+          onChangeText={onChangeObservations}
+          placeholder={hintObservations ?? 'Observação da série'}
+          placeholderTextColor={colors.textMuted}
+          autoFocus={observationsOpened}
+          // Apagar o texto todo não pode fechar o campo no meio da digitação.
+          onFocus={() => setObservationsOpened(true)}
+          autoCapitalize="sentences"
+          multiline
+          maxLength={MAX_OBSERVATIONS_LENGTH}
+          selectionColor={colors.primary}
+          cursorColor={colors.primary}
+          style={[styles.observations, completed && styles.inputCompleted]}
+        />
+      )}
 
       {(error || onRemove) && (
         <View style={styles.footer}>
@@ -183,6 +244,29 @@ const createStyles = (colors: Palette) =>
     },
     repsInput: {
       width: SET_ROW_COLUMNS.reps,
+    },
+    options: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      minHeight: touchTarget,
+      paddingLeft: SET_ROW_COLUMNS.label + spacing.sm,
+    },
+    spacer: {
+      flex: 1,
+    },
+    observations: {
+      minHeight: INPUT_HEIGHT,
+      marginLeft: SET_ROW_COLUMNS.label + spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.sm,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: colors.controlBorder,
+      backgroundColor: colors.field,
+      color: colors.textMain,
+      fontFamily: fontFamily.regular,
+      fontSize: fontSize.sm,
     },
     inputCompleted: {
       borderColor: colors.successBorder,

@@ -1,5 +1,6 @@
 import type { CompletedSet } from '../types';
-import { parseRowInputs, resolveRowInputs, weightToText } from './rowInputs';
+import type { RowHint } from './hints';
+import { EMPTY_ROW_VALUES, parseRowInputs, resolveRowInputs, weightToText } from './rowInputs';
 import type { SessionRow } from './sessionRows';
 
 const row = (key: string): SessionRow => ({
@@ -20,9 +21,11 @@ const completed = (rowKey: string, weightKg: number, reps: number): CompletedSet
   plannedSetId: 100,
   order: 1,
   setType: 'Working',
-  weightKg,
+  weight: weightKg,
+  weightType: 'Kg',
   reps,
   completedAt: '2026-12-05T20:00:00.000Z',
+  observations: null,
 });
 
 describe('resolveRowInputs', () => {
@@ -31,9 +34,9 @@ describe('resolveRowInputs', () => {
   it('pré-preenche com a série anterior do mesmo exercício', () => {
     const values = resolveRowInputs(rows, new Map([['10:0', completed('10:0', 82.5, 8)]]), {});
 
-    expect(values.get('10:0')).toEqual({ weight: '82,5', reps: '8' });
-    expect(values.get('10:1')).toEqual({ weight: '82,5', reps: '8' });
-    expect(values.get('10:2')).toEqual({ weight: '82,5', reps: '8' });
+    expect(values.get('10:0')).toMatchObject({ weight: '82,5', reps: '8' });
+    expect(values.get('10:1')).toMatchObject({ weight: '82,5', reps: '8' });
+    expect(values.get('10:2')).toMatchObject({ weight: '82,5', reps: '8' });
   });
 
   it('o que foi digitado vale mais e passa adiante', () => {
@@ -41,26 +44,81 @@ describe('resolveRowInputs', () => {
       '10:1': { weight: '85' },
     });
 
-    expect(values.get('10:1')).toEqual({ weight: '85', reps: '8' });
-    expect(values.get('10:2')).toEqual({ weight: '85', reps: '8' });
+    expect(values.get('10:1')).toMatchObject({ weight: '85', reps: '8' });
+    expect(values.get('10:2')).toMatchObject({ weight: '85', reps: '8' });
   });
 
   it('primeira linha sem nada fica vazia', () => {
-    expect(resolveRowInputs(rows, new Map(), {}).get('10:0')).toEqual({ weight: '', reps: '' });
+    expect(resolveRowInputs(rows, new Map(), {}).get('10:0')).toMatchObject({
+      weight: '',
+      reps: '',
+    });
+  });
+});
+
+describe('dicas da última execução', () => {
+  const rows = [row('10:0'), row('10:1')];
+  const hint: RowHint = { weight: 10, weightType: 'Plate', reps: 9, observations: 'Devagar' };
+
+  it('linha com dica não herda a anterior: fica vazia, no tipo da dica', () => {
+    const second = resolveRowInputs(
+      rows,
+      new Map([['10:0', completed('10:0', 80, 8)]]),
+      {},
+      new Map([['10:1', hint]]),
+    ).get('10:1')!;
+
+    expect(second).toMatchObject({ weight: '', weightType: 'Plate', reps: '', hintWeight: 10 });
+    // Vazio usa a carga da dica; a observação dela não é gravada.
+    expect(parseRowInputs({ ...second, reps: '8' })).toEqual({
+      ok: true,
+      weight: 10,
+      weightType: 'Plate',
+      reps: 8,
+      observations: null,
+    });
+    expect(parseRowInputs({ ...second, weight: '0', reps: '8' })).toMatchObject({ weight: 0 });
+  });
+
+  it('trocar o tipo de peso descarta a carga da dica', () => {
+    const first = resolveRowInputs(
+      rows,
+      new Map(),
+      { '10:0': { weightType: 'Kg' } },
+      new Map([['10:0', hint]]),
+    ).get('10:0');
+
+    expect(first).toMatchObject({ weightType: 'Kg', hintWeight: null, hintReps: 9 });
+  });
+
+  it('carga de um rascunho antigo, sem tipo, continua em kg', () => {
+    const first = resolveRowInputs(
+      rows,
+      new Map(),
+      { '10:0': { weight: '80' } },
+      new Map([['10:0', hint]]),
+    ).get('10:0');
+
+    expect(first).toMatchObject({ weight: '80', weightType: 'Kg' });
   });
 });
 
 describe('parseRowInputs', () => {
   it('aceita vírgula decimal', () => {
-    expect(parseRowInputs({ weight: '82,5', reps: '8' })).toEqual({
+    expect(parseRowInputs({ ...EMPTY_ROW_VALUES, weight: '82,5', reps: '8' })).toEqual({
       ok: true,
-      weightKg: 82.5,
+      weight: 82.5,
+      weightType: 'Kg',
       reps: 8,
+      observations: null,
     });
   });
 
   it('carga vazia é peso do corpo (0 kg)', () => {
-    expect(parseRowInputs({ weight: '', reps: '12' })).toMatchObject({ ok: true, weightKg: 0 });
+    expect(parseRowInputs({ ...EMPTY_ROW_VALUES, reps: '12' })).toMatchObject({
+      ok: true,
+      weight: 0,
+    });
   });
 
   it.each([
@@ -71,7 +129,7 @@ describe('parseRowInputs', () => {
     [{ weight: '10000', reps: '8' }, 'limite'],
     [{ weight: '80', reps: '1000' }, '999'],
   ])('recusa %j', (values, message) => {
-    const result = parseRowInputs(values);
+    const result = parseRowInputs({ ...EMPTY_ROW_VALUES, ...values });
     expect(result.ok).toBe(false);
     expect(result.ok ? '' : result.error).toContain(message);
   });

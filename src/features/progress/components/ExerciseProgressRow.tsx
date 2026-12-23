@@ -2,8 +2,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 
 import { Badge, Mono, Text } from '@/components/ui';
+import { formatLoad } from '@/features/sessions/weightTypes';
 import { opacity, spacing, touchTarget, useColors, useThemedStyles, type Palette } from '@/theme';
-import { formatWeight } from '@/utils/format';
 
 import type { ExerciseProgressSummary } from '../logic/exerciseList';
 
@@ -20,12 +20,12 @@ const describeCount = (count: number): string =>
 export function ExerciseProgressRow({ item, onPress }: ExerciseProgressRowProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const best = `${formatWeight(item.bestWeightKg)} × ${item.bestReps}`;
+  const best = `${formatLoad(item.bestLoad)} × ${item.bestReps}`;
 
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${item.exerciseName}${item.isArchived ? ', arquivado' : ''}: melhor ${formatWeight(item.bestWeightKg)} por ${item.bestReps} repetições, ${describeCount(item.recordCount)}`}
+      accessibilityLabel={`${item.exerciseName}${item.isArchived ? ', arquivado' : ''}: melhor ${formatLoad(item.bestLoad)} por ${item.bestReps} repetições, ${describeCount(item.recordCount)}`}
       accessibilityHint={onPress ? 'Abre a evolução do exercício' : undefined}
       disabled={!onPress}
       onPress={onPress}

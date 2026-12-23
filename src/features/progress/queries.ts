@@ -1,12 +1,14 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { listWorkoutSessions } from '@/features/sessions/api';
+import { normalizeWorkoutSession } from '@/features/sessions/normalize';
+import { normalizeLoad } from '@/features/sessions/weightTypes';
 import { cachedQuery } from '@/lib/query/cachedQuery';
 import { toDateOnly } from '@/utils/dates';
 
 import { getAllExercisesProgress, getExerciseProgress } from './api';
 import { periodRange, type PeriodId } from './logic/periods';
-import type { DateRange } from './types';
+import type { DateRange, ExerciseProgressResponse } from './types';
 
 /** `['exerciseProgress']` e `['workoutSessions']` são invalidadas pela fila ao enviar um treino. */
 export const progressKeys = {
@@ -37,13 +39,23 @@ export const WORKOUT_SESSIONS_PAGE_SIZE = 20;
 
 const isValidId = (id: number) => Number.isSafeInteger(id) && id > 0;
 
+/** O progresso gravado no aparelho por uma versão antiga só tem `weightKg`. */
+const normalizeProgress = (response: ExerciseProgressResponse): ExerciseProgressResponse => ({
+  ...response,
+  progress: response.progress.map((point) => ({ ...point, ...normalizeLoad(point) })),
+});
+
 /** Evolução de todos os exercícios treinados no período (até hoje). */
 export function useExercisesProgressQuery(period: PeriodId) {
   const range = periodRange(period, toDateOnly());
   return useQuery({
     queryKey: progressKeys.list(period, range),
-    queryFn: ({ signal }) =>
-      cachedQuery(exercisesProgressCacheKey(period), () => getAllExercisesProgress(range, signal)),
+    queryFn: async ({ signal }) => {
+      const result = await cachedQuery(exercisesProgressCacheKey(period), () =>
+        getAllExercisesProgress(range, signal),
+      );
+      return { ...result, data: result.data.map(normalizeProgress) };
+    },
   });
 }
 
@@ -52,10 +64,12 @@ export function useExerciseProgressQuery(exerciseId: number, period: PeriodId) {
   const range = periodRange(period, toDateOnly());
   return useQuery({
     queryKey: progressKeys.detail(exerciseId, period, range),
-    queryFn: ({ signal }) =>
-      cachedQuery(exerciseProgressCacheKey(exerciseId, period), () =>
+    queryFn: async ({ signal }) => {
+      const result = await cachedQuery(exerciseProgressCacheKey(exerciseId, period), () =>
         getExerciseProgress(exerciseId, range, signal),
-      ),
+      );
+      return { ...result, data: normalizeProgress(result.data) };
+    },
     enabled: isValidId(exerciseId),
   });
 }
@@ -65,10 +79,13 @@ export function useWorkoutSessionsQuery() {
   return useInfiniteQuery({
     queryKey: workoutSessionKeys.list(),
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) =>
-      cachedQuery(workoutSessionsPageCacheKey(pageParam), () =>
+    queryFn: async ({ pageParam, signal }) => {
+      const result = await cachedQuery(workoutSessionsPageCacheKey(pageParam), () =>
         listWorkoutSessions({ page: pageParam, pageSize: WORKOUT_SESSIONS_PAGE_SIZE }, signal),
-      ),
+      );
+      const items = result.data.items.map(normalizeWorkoutSession);
+      return { ...result, data: { ...result.data, items } };
+    },
     getNextPageParam: (lastPage) =>
       lastPage.data.hasNextPage ? lastPage.data.page + 1 : undefined,
   });

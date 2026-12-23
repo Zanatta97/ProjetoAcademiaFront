@@ -2,21 +2,22 @@ import { StyleSheet, View } from 'react-native';
 import { Trophy } from 'lucide-react-native';
 
 import { Mono, Text } from '@/components/ui';
+import { formatLoad, type Load } from '@/features/sessions/weightTypes';
 import { spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 import { formatDate, formatWeekday } from '@/utils/dates';
-import { formatWeight } from '@/utils/format';
 
 export interface ProgressRecordRowProps {
   /** `YYYY-MM-DD`. */
   date: string;
-  weightKg: number;
+  /** Na unidade registrada. */
+  load: Load;
   reps: number;
   /** Recorde no período (aproximado), em `amber`. */
   isRecord: boolean;
 }
 
 /** Linha da tabela do exercício: data, carga × repetições e o troféu do recorde. */
-export function ProgressRecordRow({ date, weightKg, reps, isRecord }: ProgressRecordRowProps) {
+export function ProgressRecordRow({ date, load, reps, isRecord }: ProgressRecordRowProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
 
@@ -24,7 +25,7 @@ export function ProgressRecordRow({ date, weightKg, reps, isRecord }: ProgressRe
     <View
       style={styles.row}
       accessible
-      accessibilityLabel={`${formatDate(date)}: ${formatWeight(weightKg)} por ${reps} repetições${
+      accessibilityLabel={`${formatDate(date)}: ${formatLoad(load)} por ${reps} repetições${
         isRecord ? ', recorde' : ''
       }`}
     >
@@ -36,7 +37,7 @@ export function ProgressRecordRow({ date, weightKg, reps, isRecord }: ProgressRe
       </View>
       {isRecord && <Trophy size={16} color={colors.amberText} />}
       <Mono color={isRecord ? 'amberText' : 'textMain'}>
-        {formatWeight(weightKg)} × {reps}
+        {formatLoad(load)} × {reps}
       </Mono>
     </View>
   );

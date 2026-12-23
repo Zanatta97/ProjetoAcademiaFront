@@ -41,6 +41,7 @@ export interface WorkoutExerciseResponse {
   order: number;
   /** Descanso entre séries, em segundos. `null` usa o padrão do perfil. */
   restSeconds: number | null;
+  observations: string | null;
   plannedSets: PlannedSetResponse[];
 }
 
@@ -69,6 +70,8 @@ export interface WorkoutExerciseRequest {
   exerciseId: number;
   /** `null` usa o descanso padrão do perfil. */
   restSeconds: number | null;
+  /** Até 500 caracteres. O `PUT` substitui a ficha: sem ela, a observação gravada é apagada. */
+  observations: string | null;
   plannedSets: PlannedSetRequest[];
 }
 

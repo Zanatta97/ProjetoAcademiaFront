@@ -11,9 +11,11 @@ const set = (overrides: Partial<CompletedSet> = {}): CompletedSet => ({
   plannedSetId: 100,
   order: 1,
   setType: 'Working',
-  weightKg: 80,
+  weight: 80,
+  weightType: 'Kg',
   reps: 8,
   completedAt: '2026-12-05T19:10:00.000Z',
+  observations: null,
   ...overrides,
 });
 
@@ -27,7 +29,14 @@ describe('buildWorkoutSessionPayload', () => {
       observations: '  Bom treino  ',
       sets: [
         set({ rowKey: '10:1', order: 2, completedAt: '2026-12-05T19:12:00.000Z' }),
-        set({ rowKey: '11:0', order: 1, plannedSetId: null, exerciseId: 2, weightKg: 82.456 }),
+        set({
+          rowKey: '11:0',
+          order: 1,
+          plannedSetId: null,
+          exerciseId: 2,
+          weight: 82.456,
+          observations: '  Pegada aberta ',
+        }),
       ],
     });
 
@@ -42,17 +51,21 @@ describe('buildWorkoutSessionPayload', () => {
           exerciseId: 2,
           plannedSetId: null,
           setType: 'Working',
-          weightKg: 82.46,
+          weight: 82.46,
+          weightType: 'Kg',
           reps: 8,
           completedAt: '2026-12-05T19:10:00.000Z',
+          observations: 'Pegada aberta',
         },
         {
           exerciseId: 1,
           plannedSetId: 100,
           setType: 'Working',
-          weightKg: 80,
+          weight: 80,
+          weightType: 'Kg',
           reps: 8,
           completedAt: '2026-12-05T19:12:00.000Z',
+          observations: null,
         },
       ],
     });
@@ -162,8 +175,9 @@ describe('validateWorkoutSessionPayload', () => {
           { ...base, exerciseId: 0 },
           { ...base, plannedSetId: 0 },
           { ...base, reps: 0 },
-          { ...base, weightKg: -1 },
+          { ...base, weight: -1 },
           { ...base, completedAt: '2026-12-05T18:00:00.000Z' },
+          { ...base, observations: 'x'.repeat(501) },
         ],
       },
       finishedAt,
@@ -176,6 +190,7 @@ describe('validateWorkoutSessionPayload', () => {
       'Série 3: repetições precisam ser maiores que zero.',
       'Série 4: carga inválida.',
       'Série 5: concluída fora do horário do treino.',
+      'Série 6: a observação aceita até 500 caracteres.',
     ]);
   });
 });

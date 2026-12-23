@@ -32,17 +32,21 @@ describe('summarizeExercisesProgress', () => {
         {
           exerciseName: 'Supino reto',
           progress: [
-            { recordedDate: '2026-11-20', weightKg: 80, reps: 8 },
-            { recordedDate: '2026-11-27', weightKg: 82.5, reps: 5 },
+            { recordedDate: '2026-11-20', weight: 80, weightType: 'Kg', weightKg: 80, reps: 8 },
+            { recordedDate: '2026-11-27', weight: 82.5, weightType: 'Kg', weightKg: 82.5, reps: 5 },
           ],
         },
         {
           exerciseName: 'Agachamento',
-          progress: [{ recordedDate: '2026-12-02', weightKg: 100, reps: 6 }],
+          progress: [
+            { recordedDate: '2026-12-02', weight: 100, weightType: 'Kg', weightKg: 100, reps: 6 },
+          ],
         },
         {
           exerciseName: 'Remada',
-          progress: [{ recordedDate: '2026-11-01', weightKg: 60, reps: 10 }],
+          progress: [
+            { recordedDate: '2026-11-01', weight: 60, weightType: 'Kg', weightKg: 60, reps: 10 },
+          ],
         },
         { exerciseName: 'Sem registro', progress: [] },
       ],
@@ -54,7 +58,7 @@ describe('summarizeExercisesProgress', () => {
         exerciseName: 'Agachamento',
         exerciseId: 2,
         isArchived: true,
-        bestWeightKg: 100,
+        bestLoad: { weight: 100, weightType: 'Kg' },
         bestReps: 6,
         recordCount: 1,
         lastDate: '2026-12-02',
@@ -63,7 +67,7 @@ describe('summarizeExercisesProgress', () => {
         exerciseName: 'Supino reto',
         exerciseId: 1,
         isArchived: false,
-        bestWeightKg: 82.5,
+        bestLoad: { weight: 82.5, weightType: 'Kg' },
         bestReps: 5,
         recordCount: 2,
         lastDate: '2026-11-27',
@@ -72,7 +76,7 @@ describe('summarizeExercisesProgress', () => {
         exerciseName: 'Remada',
         exerciseId: null,
         isArchived: false,
-        bestWeightKg: 60,
+        bestLoad: { weight: 60, weightType: 'Kg' },
         bestReps: 10,
         recordCount: 1,
         lastDate: '2026-11-01',
